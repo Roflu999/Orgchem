@@ -45,6 +45,7 @@ _NON_ACYL_C = "[#6;!$([#6]=[O,N,S])]"
 _MOTIFS = (
     ("alcohol", "Alcohol", "[CX4+0]-[OX2H1+0]"),
     ("phenol", "Phenol", "[c]-[OX2H1+0]"),
+    ("enol", "Enol", "[OX2H1+0]-[CX3+0]=[CX3+0]"),
     ("ether", "Ether", f"{_NON_ACYL_C}-[OX2H0+0]-{_NON_ACYL_C}"),
     ("aldehyde", "Aldehyde", "[CX3+0;$([CH1]-[#6]),H2]=[OX1+0]"),
     ("ketone", "Ketone", "[#6]-[CX3+0](=[OX1+0])-[#6]"),
@@ -55,13 +56,17 @@ _MOTIFS = (
     # neighbors to C/H to exclude e.g. sulfonamides and hydroxylamines.
     ("amine", "Amine", "[NX3v3+0;$([N]-[#6]);!$([N]~[!#1;!#6]);!$([N]-[#6]=[O,S,N])]"),
     ("nitrile", "Nitrile", "[#6]-[CX2+0]#[NX1+0]"),
+    # Match the same O-C-C site in either drawn resonance representation.
+    ("enolate", "Enolate", "[OX1-]-[CX3+0]=[CX3+0]", "[OX1+0]=[CX3+0]-[CX3-]"),
+    ("benzene-ring", "Benzene ring", "c1:c:c:c:c:c:1"),
     ("alkene", "Alkene", "[CX3+0]=[CX3+0]"),
     ("alkyne", "Alkyne", "[CX2+0]#[CX2+0]"),
     ("thiol", "Thiol", f"{_NON_ACYL_C}-[SX2H1+0]"),
     ("halogenated-carbon", "Carbon-halogen bond", "[#6]-[F,Cl,Br,I;X1;+0]"),
     ("peroxide", "Peroxide", "[OX2+0]-[OX2+0]"),
 )
-_MOTIF_QUERIES = [(key, label, Chem.MolFromSmarts(pattern)) for key, label, pattern in _MOTIFS]
+_MOTIF_QUERIES = [(key, label, tuple(Chem.MolFromSmarts(p) for p in patterns))
+                  for key, label, *patterns in _MOTIFS]
 _HB_ELEMENTS = {"H", "C", "N", "O", "F", "P", "S", "Cl", "Br", "I"}
 _INSIGHT_SCOPE = ("Selected local motifs in the supplied graph only; not exhaustive. "
                   "H-bond counts are potential sites, not measured interactions. They apply only to a single "
@@ -618,15 +623,34 @@ def _molblock(mol, v3000=True):
 def _structure_insights(mol, components):
     ids = [_aid(atom) for atom in mol.GetAtoms()]
     groups = []
-    for key, label, query in _MOTIF_QUERIES:
-        matches = mol.GetSubstructMatches(query, uniquify=True)
-        if matches:
-            # Stable even when equivalent query atoms or input atoms are reordered.
-            evidence = sorted(sorted(ids[i] for i in match) for match in matches)
+    def add_group(key, label, matches):
+        # Stable even when equivalent query atoms or input atoms are reordered.
+        evidence = sorted(sorted(ids[i] for i in match) for match in matches)
+        if evidence:
             groups.append({"key": key, "label": label, "matches": evidence})
+
+    found = {key: [m for query in queries for m in mol.GetSubstructMatches(query)]
+             for key, _, queries in _MOTIF_QUERIES}
+    # Both enolate queries return O, carbonyl C, alpha C in that order. Only
+    # suppress the two changing bonds, not independent motifs sharing an atom.
+    shifted = {frozenset((carbon, end)) for oxygen, carbon, alpha in found["enolate"]
+               for end in (oxygen, alpha)}
+    double_bond = {"alkene": (0, 1), "aldehyde": (0, 1), "ketone": (1, 2)}
+    for key, label, _ in _MOTIF_QUERIES:
+        matches = found[key]
+        if shifted and key in double_bond:
+            a, b = double_bond[key]
+            matches = [m for m in matches if frozenset((m[a], m[b])) not in shifted]
+        add_group(key, label, matches)
     elements = {a.GetSymbol() for a in mol.GetAtoms()}
-    hb_in_scope = (components == 1 and "C" in elements and elements <= _HB_ELEMENTS
-                   and not any(a.GetFormalCharge() or a.GetNumRadicalElectrons() for a in mol.GetAtoms()))
+    neutral_organic = (components == 1 and "C" in elements and not any(
+        a.GetFormalCharge() or a.GetNumRadicalElectrons() for a in mol.GetAtoms()))
+    # One molecule-level classification, backed by the union of its ring atoms.
+    if neutral_organic and elements <= {"H", "C"} and not any(a.GetIsAromatic() for a in mol.GetAtoms()):
+        ring_atoms = [a.GetIdx() for a in mol.GetAtoms() if a.IsInRing()]
+        if ring_atoms:
+            add_group("alicyclic-hydrocarbon", "Alicyclic hydrocarbon", [ring_atoms])
+    hb_in_scope = neutral_organic and elements <= _HB_ELEMENTS
     # RDKit's HBA rules expect implicit H (e.g. on carboxylic OH). Keep
     # mapped and isotopic H intact on the record; normalize a descriptor copy.
     hb_mol = Chem.RemoveAllHs(mol) if hb_in_scope else None
@@ -634,6 +658,33 @@ def _structure_insights(mol, components):
             "functionalGroups": groups, "scope": _INSIGHT_SCOPE,
             "hBondDonors": rdMolDescriptors.CalcNumHBD(hb_mol) if hb_mol is not None else None,
             "hBondAcceptors": rdMolDescriptors.CalcNumHBA(hb_mol) if hb_mol is not None else None}
+
+
+def _enolate_counterparts(mol, stereo=None):
+    """Canonical IDs reachable by one local O-C-C electron shift, not tautomerization."""
+    queries = next(queries for key, _, queries in _MOTIF_QUERIES if key == "enolate")
+    # Skip an over-budget molecule as a whole rather than depend on match order.
+    limit = 8
+    sites = [s for q in queries for s in mol.GetSubstructMatches(q, maxMatches=limit + 1)]
+    if not sites or len(sites) > limit or (stereo or _stereo(mol))["unsupported"]:
+        return {}
+    stereo_ids, conn_ids = set(), set()
+    for o, c, alpha in sites:
+        # A shift that erases assigned local stereo proves only connectivity.
+        local_stereo = any(mol.GetAtomWithIdx(i).GetChiralTag() != _CT.CHI_UNSPECIFIED for i in (o, c, alpha)) or any(
+            mol.GetBondBetweenAtoms(c, i).GetStereo() != Chem.BondStereo.STEREONONE for i in (o, alpha))
+        candidate = Chem.RWMol(mol)
+        to_carbanion = mol.GetAtomWithIdx(o).GetFormalCharge() == -1
+        candidate.GetAtomWithIdx(o).SetFormalCharge(0 if to_carbanion else -1)
+        candidate.GetAtomWithIdx(alpha).SetFormalCharge(-1 if to_carbanion else 0)
+        single, double = Chem.BondType.SINGLE, Chem.BondType.DOUBLE
+        candidate.GetBondBetweenAtoms(o, c).SetBondType(double if to_carbanion else single)
+        candidate.GetBondBetweenAtoms(c, alpha).SetBondType(single if to_carbanion else double)
+        if Chem.SanitizeMol(candidate, catchErrors=True) == Chem.SanitizeFlags.SANITIZE_NONE:
+            conn_ids.add(_hash("conn-", _canonical(candidate, False)))
+            if not local_stereo:
+                stereo_ids.add(_hash("stereo-", _canonical(candidate)))
+    return {"connectivityIds": sorted(conn_ids), "stereoIds": sorted(stereo_ids)}
 
 
 def _record(mol, conformers=None, warnings=None):
@@ -669,7 +720,8 @@ def _record(mol, conformers=None, warnings=None):
             tags.append(level + '-alcohol')
         if _aid(atom) in motif_atoms.get('halogenated-carbon', ()):
             tags.extend(('halogenoalkane', level + '-halogenoalkane'))
-    if all(a.GetAtomicNum() in (1, 6) for a in mol.GetAtoms()) and all(b.GetBondType() == Chem.BondType.SINGLE for b in mol.GetBonds()):
+    # DBE is defined above only for a connected, neutral, closed-shell graph.
+    if dbe == 0 and counts.keys() <= {"C", "H"}:
         tags.append('alkane')
     tags = list(dict.fromkeys(tags))
     if any(a.GetIsAromatic() for a in mol.GetAtoms()):
@@ -692,6 +744,7 @@ def _record(mol, conformers=None, warnings=None):
     return {
         "provenance": {"toolkit": "RDKit", "version": rdBase.rdkitVersion, "identity": "mapped chemical state; canonical identity excludes transport atom maps"},
         "schema": "bond-atlas/3", "id": sid, "connectivityId": _hash("conn-", conn_notation), "stereoisomerId": sid, "mirrorStereoisomerId": _mirror_identity(mol, stereo),
+        **({"enolateCounterparts": _enolate_counterparts(mol, stereo)} if "enolate" in tags else {}),
         "name": known or notation, "knownName": known is not None, "notation": notation,
         # Row edits round-trip drawn hydrogen vertices, not just chemical identity.
         **({"sketchNotation": _canonical(mol, keep_hydrogens=True)} if any(a.GetAtomicNum() == 1 for a in mol.GetAtoms()) else {}),
@@ -1461,7 +1514,18 @@ def relationship(payload):
         left = payload.get("left", payload.get("first", payload.get("a", payload.get("moleculeA"))))
         right = payload.get("right", payload.get("second", payload.get("b", payload.get("moleculeB"))))
     a, b = _relationship_input(left), _relationship_input(right)
-    if _canonical(a, False) != _canonical(b, False):
+    conn_a, conn_b = _canonical(a, False), _canonical(b, False)
+    if conn_a != conn_b:
+        # Validate the submitted structures, never trust saved counterpart IDs.
+        if Chem.GetFormalCharge(a) == Chem.GetFormalCharge(b) and _display_formula(a) == _display_formula(b):
+            partners_a = _enolate_counterparts(a)
+            if _hash("conn-", conn_b) in partners_a.get("connectivityIds", ()):
+                partners_b = _enolate_counterparts(b)
+                if _hash("conn-", conn_a) in partners_b.get("connectivityIds", ()):
+                    if (_hash("stereo-", _canonical(b)) in partners_a["stereoIds"]
+                            and _hash("stereo-", _canonical(a)) in partners_b["stereoIds"]):
+                        return {"relationship": "enolate resonance contributors"}
+                    return {"relationship": "enolate connectivity; stereochemistry differs or is unspecified"}
         return {"relationship": "different connectivity"}
     sa, sb = _stereo(a), _stereo(b)
     if sa["unsupported"] or sb["unsupported"] or any(not x["specified"] for st in (sa, sb) for x in st["centers"] + st["bonds"]):

@@ -83,6 +83,15 @@
       ]
     },
     {
+      id: 'ring-and-enolate-families', title: 'Tell benzene rings, alicyclic hydrocarbons and enolates apart', since: 'v3.8.0',
+      tour: 'In Find structural isomers, choose SMILES and open C1=CC=CC=C1. Under Functional group choose Benzene ring: the result stays. Switch to Alicyclic hydrocarbon: it disappears. Open C1=CCCCC1 instead and try those filters again. With the chemistry service running, open C=C([O-])C. Change Input type to Auto-detect and submit enolate: it filters the current result just like choosing Enolate from the menu.',
+      body: [
+        'A ring closure in SMILES tells you that two atoms join; it does not tell you the family. Benzene (C1=CC=CC=C1) has six carbons in an aromatic ring. Cyclohexene (C1=CCCCC1) also has six ring carbons, but only one double bond. It is an alicyclic hydrocarbon: a non-aromatic compound made only of carbon and hydrogen, with at least one ring. Both still match the broad Cyclic filter. A ring containing oxygen, such as C1CCOC1, is cyclic but is not a hydrocarbon.',
+        'An enolate does not need a ring. With the local RDKit service, open C=C([O-])C (acetone enolate) as SMILES. Open [CH2-]C(=O)C next. These are two resonance drawings of the same ion: the negative charge is shared across the O–C–C unit, not two products interconverting. Both match Enolate. To compare them, import the two SMILES together (one per line) and sort by Isomer relationship. A direct resonance shift is not a functional-group isomer. The neutral enol C=C(O)C matches Enol, not Enolate; the alkoxide CC[O-] matches neither.',
+        'Open Reading the structure → Inspect the evidence to find the matching atoms in a toolkit result. Without the chemistry service, use the explicit alternating bonds shown above for simple benzene rings. Charged SMILES need the service; a neutral formula search does not generate enolates. These filters inspect a supplied structure, not a prediction that an enolate will form.'
+      ]
+    },
+    {
       id: 'sketch', title: 'Draw atoms and bonds', since: original,
       tour: 'Open 2D simulator and load Ethanol. Use Move to drag the oxygen. Its position changes, but the formula and the bonds do not.',
       body: [
@@ -163,6 +172,24 @@
       ]
     },
     {
+      id: 'resonance-structures', title: 'Compare resonance contributors', since: 'v3.8.0',
+      tour: 'In Model workspace open Resonance structures. Under Worked example choose Acetate. Follow the upper oxygen across the arrow: when its double bond becomes single, what happens to its formal charge? Try Acetamide next. Both drawings are neutral overall, but only one separates positive and negative charge.',
+      body: [
+        'Open Model workspace → Resonance structures and choose a Worked example. The two drawings keep each atom, including its attached hydrogens, in the same place. Compare the bond lines and charge signs; each caption gives the total charge. The double-headed arrow (↔) means resonance, not a reaction in either direction.',
+        'In acetate the negative charge is shared by two equivalent oxygens; in the allyl cation a positive charge is shared by two equivalent terminal carbons. In benzene neither Kekulé drawing has permanent single and double bonds. Equivalent contributors have equal weight. Acetone enolate and acetamide show why not all contributors are equivalent: look at which atom bears the charge, or whether charges are separated.',
+        'These five fixed examples work without the chemistry service once the app is loaded. They do not generate structures for your input, replace model rows or change the rack. The example selection is not saved in workspace files. For a contrast, keto and enol tautomers move a hydrogen to a different atom; they are not resonance contributors.'
+      ]
+    },
+    {
+      id: 'university-reference', title: 'Explore university organic chemistry', since: 'v3.8.0',
+      tour: 'In Model workspace open University organic chemistry. Try IR or infrared in Search topics to find infrared spectroscopy. Then choose Methods and connections under Subject area, replace the search with extraction, and select Partitioning, ionization and extraction. Predict which use of 50 mL recovers more solute before you open Show reasoning.',
+      body: [
+        'University organic chemistry is an optional English reading and problem collection for the core of a two-semester undergraduate course. Use Subject area to narrow the index; Search topics matches subject names, common abbreviations, and words in the title, concepts and problem. For example, try nomenclature, stereochemistry or mass spectrometry. Short terms such as IR match whole words, not fragments of unrelated words. Choose a Topic, attempt its problem, then open Show reasoning for the solution and common pitfall. To restore the full index, clear the search and select All areas.',
+        'Start in Foundations for orbital overlap, acid-base equilibria, stereochemistry and competing pathways. Reactivity follows bond changes in substitution, elimination, addition, aromatic and carbonyl chemistry. Analysis and synthesis uses evidence from spectra and works backward from target structures. Methods and connections includes nomenclature, separations, cross-coupling, biomolecules and asymmetric catalysis.',
+        'For a quantitative example, search extraction and compare one extraction with two smaller ones. To connect the readings to existing app tools, compare the enolate and amide drawings in Resonance structures or inspect a chair conformer in the model workspace. The reference itself does not run reactions, calculate spectra, grade answers or record progress. Once the app is loaded it works without RDKit or internet; reading or revealing an answer leaves models and plates unchanged, and the reading position is not saved in workspace files.'
+      ]
+    },
+    {
       id: 'calculated-grid', title: 'Display a supplied electron grid', since: original,
       tour: 'Import the matching 3D geometry before opening Import a calculated electron grid. Select the conformer used to calculate your file.',
       body: [
@@ -232,6 +259,17 @@
       body: [
         'Compare routes identifies a shared recorded plate, then shows each branch\'s reagent, medium, catalyst, condition and pathway beside its endpoint drawing. Read what differs at the fork rather than guessing from the endpoint names.',
         'Products made from separately added plates with identical structures do not share a recorded origin. Repeating an identical collection or continuing along one unbranched sequence does not create a fork.'
+      ]
+    },
+    {
+      id: 'ethanol-routes', title: 'Explore the ethanol routes', since: 'v3.8.0',
+      download: 'ethanol-routes.orgchem.json',
+      tour: 'Download the example, then close help. In Model workspace, use Workspace files → Open workspace… to choose the file. This replaces your model list and rack; Undo immediately restores both. In Reagents → Reaction plates, open Trace route on P5. Find P3 ethanal between P1 ethanol and P5 ethanoic acid. Open Compare routes on P5 and choose P4 under Compare with. Both routes reach the acid; which one collected it directly under reflux?',
+      body: [
+        'Download the example to keep a local copy. Reading this topic or downloading the file does not open it or change your work. To keep your current workspace, use Model workspace → Workspace files → Download workspace first. Then choose Open workspace… and select ethanol-routes.orgchem.json. Opening it replaces the model list and reaction rack together. Undo in Model workspace immediately after opening restores both. Changing the rack or its reaction setup clears that undo point, so save your own copy before experimenting.',
+        'Open Reagents → Reaction plates. On P5 ethanoic acid, open Trace route. The first step goes from P1 ethanol to P3 ethanal under Heat under distillation. The second goes from P3 to P5 under Heat under reflux. Open Step details to inspect the recorded structures for either step.',
+        'On P5, open Compare routes and choose P4 in Compare with. P4 is the acid collected directly from P1 under reflux, without a separate ethanal plate. P4 and P5 show the same ethanoic acid structure, but their recorded routes fork at P1. Open What changed? to see why distillation lets you collect ethanal while reflux with excess oxidant gives the acid.',
+        'Once the app and example are available locally, you can trace these saved steps and compare their 2D structures without the chemistry service. The file contains no calculated 3D coordinates. Verified 3D models require the RDKit service.'
       ]
     },
     {

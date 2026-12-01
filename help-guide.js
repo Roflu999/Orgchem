@@ -8,6 +8,14 @@
   let steps = firstRun, index = 0;
 
   for (const {id,title} of topics) picker.add(new Option(title,id));
+  function appendDownload(container, filename) {
+    if (!filename) return;
+    const link = document.createElement('a');
+    link.href = filename;
+    link.download = filename;
+    link.textContent = `Download ${filename}`;
+    container.append(link);
+  }
   function article() {
     const topic = topics[picker.selectedIndex];
     get('help-article').textContent = topic.title;
@@ -15,6 +23,7 @@
     get('help-body').replaceChildren(...topic.body.map(text => {
       const p = document.createElement('p'); p.textContent = text; return p;
     }));
+    appendDownload(get('help-body'), topic.download);
   }
   function wiki() {
     get('help-lesson').hidden = true;
@@ -28,7 +37,10 @@
     get('help-lesson').hidden = false;
     get('help-progress').textContent = `Step ${index+1} of ${steps.length}`;
     heading.textContent = topic.title;
-    get('help-instruction').textContent = topic.tour;
+    const instruction = get('help-instruction');
+    instruction.textContent = topic.tour;
+    if (topic.download) instruction.append(document.createElement('br'));
+    appendDownload(instruction, topic.download);
     get('help-version').textContent = topic.since;
     picker.value = topic.id;
     get('help-prev').disabled = index === 0;

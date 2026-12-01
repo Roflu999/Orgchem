@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 
 export async function checkPlates({w, el, select, until, downloadWorkspace}, filesOnly=false) {
   el('plate-lab').open = true;
@@ -57,6 +58,8 @@ export async function checkPlates({w, el, select, until, downloadWorkspace}, fil
     }
     assert(cards().slice(0,2).every(c=>!c.querySelector('.plate-route')),'No route for uncollected plates');
     const saved=downloadWorkspace(), savedText=await saved.text();
+    const shippedText=await readFile(new URL('../ethanol-routes.orgchem.json',import.meta.url),'utf8');
+    assert.deepEqual(JSON.parse(shippedText),JSON.parse(savedText),'Worked file must match the export made via the plate controls');
     let edits=0;const countEdit=()=>{edits++;};w.document.addEventListener('plate-bench-change',countEdit);
     await inspectTrace();
     async function inspectFork(id,other){

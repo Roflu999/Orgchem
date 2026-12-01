@@ -171,7 +171,7 @@
     ui($('builder-mass'),()=>valid&&Number.isFinite(s.metadata?.mass)?s.metadata.mass.toFixed(2)+' g/mol':'—');
     ui($('builder-total'),()=>valid?Object.values(s.metadata.counts).reduce((a,b)=>a+b,0):'—');
     ui($('builder-dbe'),()=>valid&&s.metadata.dbe!=null?s.metadata.dbe+' DBE':'—');
-    ui($('builder-groups'),()=>valid?((s.tags||[]).map(t=>groups[t]?tr('builder.group.'+t,groups[t]):t).join(' · ')||tr("builder.noGroups",'No supported group detected')):'—');
+    ui($('builder-groups'),()=>valid?((s.tags||[]).map(t=>groups[t]?tr('builder.group.'+t,groups[t]):tr('explorer.tag.'+t,t)).join(' · ')||tr("builder.noGroups",'No supported group detected')):'—');
     ui($('builder-smiles'),()=>valid?s.notation:'—');
     ui($('builder-chemistry-note'),()=>advanced?tr("builder.advancedNote",'Stereochemistry comes from mapped source records, never canvas positions. Chemical edits can invalidate nearby assignments; backend warnings are shown above. No stability or safety assessment is made.'):valid?((s.stability.reasons.length?detail(s.stability.reasons.join(' '))||'' :tr("builder.noMotifs",'No reactive motifs flagged by the limited heuristic.'))+' '+tr('builder.safety','This does not establish stability or safety. Stereochemistry is unassigned.')):tr("builder.incompleteHelp",'This fragment is incomplete. Connect or delete its atoms, or select a different complete structure in the scene.'));
     $('builder-open-viewer').disabled=!valid||!!analysis.busy;

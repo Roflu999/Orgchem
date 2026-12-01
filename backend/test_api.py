@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 from backend import opsin
 from fastapi.testclient import TestClient
-from backend.app import app, FONT_FILES
+from backend.app import app, FONT_FILES, ROOT
 
 
 class APITests(unittest.TestCase):
@@ -34,7 +34,8 @@ class APITests(unittest.TestCase):
         self.assertIn('Content-Security-Policy',response.headers)
         for path in ['/chemistry-client.js','/molecule-record.js','/atom-inspection.js','/model-input.js','/model-stage.js','/model-desk.js','/benzene-view.js','/reaction-rules.js','/reaction-diagram.js','/reaction-addition.js','/reaction-aromatic.js','/reaction-substitution.js','/reaction-motifs.js','/reaction-library.js','/reaction-ui.js','/stereo.css','/workbench.css']:
             self.assertEqual(self.client.get(path).status_code,200)
-        for asset in ('comparison-mirrors.js', 'model-comparisons.js', 'comparison-locales.js',
+        for asset in ('university-foundations.js', 'university-reactivity.js', 'university-analysis.js',
+                      'university-methods.js', 'university-reference.js', 'resonance.js', 'comparison-mirrors.js', 'model-comparisons.js', 'comparison-locales.js',
                       'comparison.css', 'workspace-file.js', 'reaction-sites.js', 'reaction-extension.js',
                       'reaction-guide.js', 'reaction-learning-ui.js', 'reaction-input.js', 'reaction-plates.js',
                       'plate-chemistry.js', 'plate-viewer.js', 'plate-viewer.css', 'reaction-plates.css',
@@ -43,6 +44,14 @@ class APITests(unittest.TestCase):
             self.assertEqual(self.client.get('/' + asset).status_code, 200, asset)
         for path in ['/requirements.txt','/backend/chemistry_service.py','/.venv/pyvenv.cfg','/../README.md']:
             self.assertEqual(self.client.get(path).status_code,404)
+
+    def test_downloadable_ethanol_workspace(self):
+        name = 'ethanol-routes.orgchem.json'
+        response = self.client.get('/' + name)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers['content-type'].split(';')[0], 'application/json')
+        self.assertEqual(response.content, (ROOT / name).read_bytes())
+        self.assertEqual(self.client.get('/other-routes.orgchem.json').status_code, 404)
 
     def test_localized_interface_assets_and_branding(self):
         for url in ('/','/orgchem-visualizer.html','/bond-atlas.html'):

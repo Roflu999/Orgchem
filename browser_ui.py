@@ -181,6 +181,15 @@ def plate_workspace(page):
         expect(steps.last).to_be_hidden()
         expect(summary).to_be_focused()
 
+    key('#university-reference > summary')
+    page.locator('#uni-query').fill('IR')
+    expect(page.locator('#uni-topic option')).to_have_count(2)
+    page.locator('#uni-topic').select_option('analysis-ir-constraints')
+    expect(page.locator('#uni-title')).to_contain_text('IR:')
+    key('#uni-solution > summary')
+    expect(page.locator('#uni-answer')).to_be_visible()
+    assert not semantics(page)['overflow']
+    key('#university-reference > summary')
     key('#show-reagents')
     key('#plate-lab > summary')
     page.locator('#plate-starter').select_option('8')
@@ -231,8 +240,24 @@ def plate_workspace(page):
     cards.nth(2).get_by_role('button', name=re.compile('^Remove P3')).press('Enter')
     expect(cards).to_have_count(4)
     inspect_trace(partial=True)
+    # Download from each help surface while the current rack differs from the example.
+    name = 'ethanol-routes.orgchem.json'
+    expected = Path(__file__).with_name(name).read_bytes()
+    key('#about-button')
+    key('#help-index')
+    page.locator('#help-topic').select_option('ethanol-routes')
+    for panel in ('#help-wiki', '#help-lesson'):
+        if panel == '#help-lesson':
+            key('#help-walk')
+        with page.expect_download() as event:
+            page.locator(panel).get_by_role('link', name='Download ' + name).press('Enter')
+        sample = event.value
+        assert sample.suggested_filename == name and sample.path().read_bytes() == expected
+        expect(page.locator('#help-guide')).to_be_visible()
+        expect(cards).to_have_count(4)
+    page.keyboard.press('Escape')
     key('#plate-files')
-    page.locator('#desk-file-input').set_input_files(file)
+    page.locator('#desk-file-input').set_input_files(sample.path())
     expect(cards).to_have_count(5)
     key('#show-reagents')
     inspect_trace()

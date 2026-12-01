@@ -1,4 +1,19 @@
-# v3.7.0: Workspace cleanup and first-time guide
+# v3.8.0: University organic chemistry, resonance and reaction routes
+
+- **Model workspace → University organic chemistry** adds a searchable, offline reference with 40 worked problems across foundations, reactivity, analysis and synthesis, and methods and connections. Each topic includes a reasoned solution and a common pitfall. Its optional tutorial and wiki article explain how to search and try a problem without changing the workspace.
+
+- **Model workspace → Resonance structures** compares contributors for acetate, acetone enolate, acetamide, the allyl cation and benzene. Fixed atom positions make it easier to follow changes in bond order and formal charge. The worked examples run offline, do not change your workspace and have an optional tutorial and wiki article.
+
+- **Find structural isomers → Functional group** now separates **Benzene ring**, **Alicyclic hydrocarbon** and **Enolate**. **Cyclic** still includes any ring, including heterocycles. Benzene and cyclohexene both match Cyclic, but only cyclohexene matches Alicyclic hydrocarbon.
+- The local RDKit service recognizes the oxygen- and carbon-charged drawings of an enolate and shows the matching atoms. A neutral enol or ordinary alkoxide does not match. Try both representations in the new optional **Tutorial & wiki** walkthrough; charged input requires the service.
+
+- In **Auto-detect**, submitting a supported family name by itself filters the current collection instead of starting a new formula search. Result captions retain the matching family alongside the ring description. Cycloalkanes no longer match **Alkane**; fused rings no longer count as multiple hydrocarbon molecules. Neutral enols, quinone C=C bonds and pyrrolic nitrogen are classified consistently for the documented examples online and offline.
+- Relationship comparisons recognize a direct O/C enolate resonance shift instead of reporting different functional-group isomers. The university reference also indexes subject names such as *nomenclature* and *mass spectrometry*; short abbreviations like *IR* match whole words.
+
+- **Tutorial & wiki → Explore the ethanol routes** offers a downloadable five-plate workspace. Trace the direct route from ethanol to ethanoic acid or follow it through ethanal, then compare where the routes diverge. The example is new; **Trace route** and **Compare routes** have been available since v3.6.0.
+- Reading the topic or downloading the example leaves your work alone. **Open workspace…** replaces both models and plates; immediate **Undo** restores both. The example uses the existing workspace file format.
+
+## v3.7.0: Workspace cleanup and first-time guide
 
 - Open **Tutorial & wiki** from any workspace. Close the five-step tutorial to try a step, return to continue, or restart it at any time. The English wiki has a walkthrough and version history for each task. Features present before the first tagged release are marked as such.
 - A pasted tab in a model name no longer prevents saving the workspace. Save as allows one pending write, and an older operation no longer replaces newer file feedback. Existing workspace formats stay unchanged.

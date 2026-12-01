@@ -1,0 +1,161 @@
+{
+  "format": "orgchem-workspace",
+  "version": 2,
+  "view": {
+    "mode": "2d",
+    "benzene": "kekuleA"
+  },
+  "rows": [
+    {
+      "id": 1,
+      "input": "ethanol",
+      "visible": true,
+      "picked": false
+    }
+  ],
+  "bench": {
+    "plates": [
+      {
+        "id": "1",
+        "role": "substrate",
+        "label": "ethanol",
+        "smiles": "CCO",
+        "stockId": "",
+        "medium": "",
+        "catalyst": "",
+        "history": null
+      },
+      {
+        "id": "2",
+        "role": "reagent",
+        "label": "Acidified potassium dichromate(VI)",
+        "smiles": "[K+].[K+].[O-][Cr](=O)(=O)O[Cr](=O)(=O)[O-]",
+        "stockId": "dichromate",
+        "medium": "water",
+        "catalyst": "",
+        "history": null
+      },
+      {
+        "id": "3",
+        "role": "substrate",
+        "label": "Ethanal",
+        "smiles": "CC=O",
+        "stockId": "",
+        "medium": "",
+        "catalyst": "",
+        "history": {
+          "parents": [
+            {
+              "id": "1",
+              "role": "substrate",
+              "label": "ethanol",
+              "smiles": "CCO",
+              "stockId": "",
+              "medium": "",
+              "catalyst": ""
+            },
+            {
+              "id": "2",
+              "role": "reagent",
+              "label": "Acidified potassium dichromate(VI)",
+              "smiles": "[K+].[K+].[O-][Cr](=O)(=O)O[Cr](=O)(=O)[O-]",
+              "stockId": "dichromate",
+              "medium": "water",
+              "catalyst": ""
+            }
+          ],
+          "pathway": "oxidation-aldehyde",
+          "label": "Alcohol oxidation to aldehyde",
+          "condition": "distil",
+          "branch": {
+            "index": 0,
+            "label": "Aldehyde: CC=O",
+            "sites": "Parent site: C2-O3"
+          }
+        }
+      },
+      {
+        "id": "4",
+        "role": "substrate",
+        "label": "Ethanoic acid (acetic acid)",
+        "smiles": "CC(=O)O",
+        "stockId": "",
+        "medium": "",
+        "catalyst": "",
+        "history": {
+          "parents": [
+            {
+              "id": "1",
+              "role": "substrate",
+              "label": "ethanol",
+              "smiles": "CCO",
+              "stockId": "",
+              "medium": "",
+              "catalyst": ""
+            },
+            {
+              "id": "2",
+              "role": "reagent",
+              "label": "Acidified potassium dichromate(VI)",
+              "smiles": "[K+].[K+].[O-][Cr](=O)(=O)O[Cr](=O)(=O)[O-]",
+              "stockId": "dichromate",
+              "medium": "water",
+              "catalyst": ""
+            }
+          ],
+          "pathway": "oxidation-acid",
+          "label": "Alcohol oxidation to carboxylic acid",
+          "condition": "reflux",
+          "branch": {
+            "index": 0,
+            "label": "Carboxylic acid: CC(=O)O",
+            "sites": "Parent site: C2-O3"
+          }
+        }
+      },
+      {
+        "id": "5",
+        "role": "substrate",
+        "label": "Ethanoic acid (acetic acid)",
+        "smiles": "CC(=O)O",
+        "stockId": "",
+        "medium": "",
+        "catalyst": "",
+        "history": {
+          "parents": [
+            {
+              "id": "2",
+              "role": "reagent",
+              "label": "Acidified potassium dichromate(VI)",
+              "smiles": "[K+].[K+].[O-][Cr](=O)(=O)O[Cr](=O)(=O)[O-]",
+              "stockId": "dichromate",
+              "medium": "water",
+              "catalyst": ""
+            },
+            {
+              "id": "3",
+              "role": "substrate",
+              "label": "Ethanal",
+              "smiles": "CC=O",
+              "stockId": "",
+              "medium": "",
+              "catalyst": ""
+            }
+          ],
+          "pathway": "aldehyde-oxidation",
+          "label": "Aldehyde oxidation to carboxylic acid",
+          "condition": "reflux",
+          "branch": {
+            "index": 0,
+            "label": "Carboxylic acid: CC(=O)O",
+            "sites": "C2=O3"
+          }
+        }
+      }
+    ],
+    "serial": 5,
+    "left": "2",
+    "right": "3",
+    "condition": "reflux"
+  }
+}

@@ -84,8 +84,19 @@ async function runChecks(){
   if(process.argv[3]==='--plate-files'){
     el('show-reagents').click();await checkPlates({w,el,select,until,downloadWorkspace},true);assert.deepEqual(errors,[]);return;
   }
-  assert.equal(el('show-models').getAttribute('aria-pressed'),'true');
+  async function submitQuery(text,mode='auto'){
+    select('input-mode',mode);el('formula-input').value=text;
+    el('search-form').dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));
+    await until(()=>!w.BondAtlas.state.busy,`search: ${text}`);
+  }
+  // There is nothing to filter before the first result; never fabricate a collection.
+  const initialInput=el('formula-input').value;
+  await submitQuery('benzene rings');assert.equal(w.BondAtlas.state.result,null);
+  assert(!el('form-error').hidden);assert.equal(el('group-filter').value,'all');el('formula-input').value=initialInput;
   const rows=()=>[...doc.querySelectorAll('#desk-rows > li')];
+  const filterContext={w,el,doc,select,until,rows,submitQuery};
+  if(process.argv[3]==='--result-filters'){await checkResultFilters(filterContext);return;}
+  assert.equal(el('show-models').getAttribute('aria-pressed'),'true');
   const type=(row,value)=>{const f=row.querySelector('input');f.value=value;f.dispatchEvent(new w.Event('input',{bubbles:true}));};
   const action=(row,name)=>[...row.querySelectorAll('button')].find(b=>b.textContent===name).click();
   const images=()=>doc.querySelectorAll('#desk-stage img').length;
@@ -340,14 +351,76 @@ async function runChecks(){
     const originalJob=w.ChemistryClient.job;let release,signal;
     try {
       w.ChemistryClient.job=(_op,_payload,opts)=>{signal=opts.signal;return new Promise((_,reject)=>{release=reject;});};
-      const pendingComparison=app.setTogether(true);select('group-filter','all');assert(signal.aborted);
+      const pendingComparison=app.setTogether(true);await submitQuery('alcohols');assert(!signal.aborted);
+      await submitQuery('ethers');assert(signal.aborted);
       release(Error('late failure from old filter'));await pendingComparison;assert(el('form-error').hidden);
     } finally {w.ChemistryClient.job=originalJob;}
     select('group-filter','alcohol');await app.setTogether(true);assert.equal(app.state.result.isomers.length,3,'Together must not discard filtered-out molecules');
     assert.equal(el('group-filter').value,'alcohol');assert.equal(app.state.filtered.length,2);
     assert(app.state.filtered.every(r=>w.MoleculeRecords.geometry(r)));
-    select('group-filter','all');assert.equal(app.state.filtered.length,3);
+    const sceneSelection=app.state.selected;await submitQuery('primary alcohols');
+    assert(app.state.together,'equivalent filters keep Together active');assert.equal(app.state.selected,sceneSelection);
+    select('group-filter','all');assert.equal(app.state.filtered.length,3);assert(!app.state.together);
     assert.deepEqual(errors,[]);
   } finally {app.state.renderFailed=oldRenderFailed;}
   console.log('PASS: Together prepares real conformers without replacing the collection or filter');
+  if(process.argv[3]!=='--workspace')await checkResultFilters(filterContext);
+}
+
+async function checkResultFilters({w,el,doc,select,until,rows,submitQuery}){
+  const app=w.BondAtlas,dialog=el('import-dialog');dialog.showModal??=()=>{dialog.open=true;};dialog.close??=()=>{dialog.open=false;};
+  el('show-explorer').click();await until(()=>!app.state.busy,'initial explorer result');
+  select('language-select','en');el('open-import').click();el('import-format').value='smiles';
+  el('import-text').value='C=C[O-]\nc1ccccc1\nC1CC1\nC1CO1\nC=CO\nC1=CCCCC1\nC=Cc1ccccc1';el('apply-import').click();
+  await until(()=>!dialog.open,'import mixed collection including enolate, cyclohexene and styrene');
+  const collection=app.state.result,records=collection.isomers,generation=app.state.generation;
+  const workspaceState=()=>JSON.stringify([w.ReactionPlates.capture(),rows().map(r=>r.querySelector('input').value),el('desk-undo').disabled,el('desk-redo').disabled]);
+  const priorWorkspace=workspaceState();select('structure-sort','relationship');
+  for(const [word,key,count] of [['enolates','enolate',1],['Benzene rings','benzene-ring',2],['alicyclic hydrocarbons','alicyclic-hydrocarbon',2],['alkenes','alkene',3],['cyclic','cyclic',5]]){
+    select('group-filter',key);const expected=Array.from(app.state.filtered);select('group-filter','all');
+    await submitQuery(word);assert(el('form-error').hidden);assert.equal(el('group-filter').value,key);
+    assert.equal(el('result-count').textContent,String(count));assert(el('result-summary').textContent.startsWith(`${count} of 7 supplied structures`));
+    assert.equal(app.state.result,collection);assert.equal(collection.isomers,records);assert.equal(app.state.generation,generation);
+    assert.equal(expected.length,count);expected.forEach((record,i)=>assert.equal(app.state.filtered[i],record));
+    const selected=app.state.selected;
+    for(const locale of ['es','fr','zh-Hans','ar','de','en']){
+      select('language-select',locale);const translated=w.AtlasLocales[locale]['explorer.tag.'+key];
+      assert(translated);assert.equal(el('group-filter').selectedOptions[0].textContent,translated);
+      for(const card of el('isomer-list').querySelectorAll('.isomer-card')){
+        assert(card.querySelector('.card-tag').textContent.includes(translated));assert(card.getAttribute('aria-label').includes(translated));
+      }
+      assert(el('selected-description').textContent.includes(translated));assert.equal(app.state.selected,selected);
+      if(key==='enolate')assert(el('notes-groups').textContent.includes(translated));
+    }
+  }
+  for(const alkene of records.filter(g=>g.tags.includes('cyclic')&&g.tags.includes('alkene'))){
+    app.selectStructure(alkene.id);const description=el('selected-description').textContent;
+    assert(description.includes('Alkene'));assert(description.includes(alkene.tags.includes('benzene-ring')?'Benzene ring':'Alicyclic hydrocarbon'));
+  }
+  await submitQuery('esters');assert.equal(el('result-count').textContent,'0');assert.equal(app.state.selected,null);
+  for(const [text,mode] of [['','auto'],['formula: Xx2 enolates','auto'],['enolates','smiles'],['enolates','formula']]){
+    await submitQuery(text,mode);assert(!el('form-error').hidden);assert.equal(app.state.result,collection);
+    assert.equal(el('group-filter').value,'ester');assert.equal(app.state.selected,null);
+  }
+  select('group-filter','all');assert.equal(el('result-count').textContent,'7');assert.equal(workspaceState(),priorWorkspace);
+  await submitQuery('formula: C2H6O enolates');assert(el('form-error').hidden);assert(!app.state.result.imported);
+  assert.equal(app.state.result.isomers.length,2);assert.equal(el('result-count').textContent,'0');
+  await submitQuery('dimethyl ether');assert(el('form-error').hidden);assert.equal(el('group-filter').value,'all');
+  assert.equal(app.state.selected.formula,'C2H6O');assert(app.state.selected.tags.includes('ether'));assert.deepEqual(errors,[]);
+  console.log('PASS: typed filters preserve a mixed result, identity and workspace; matching card/detail labels update in all six locales');
+
+  // Follow the published examples through the single-structure search, not just bulk import.
+  const guide=el('help-guide');guide.showModal??=()=>{guide.open=true;};guide.close??=()=>{guide.open=false;};
+  select('input-mode','smiles');
+  for(const surface of ['wiki','lesson']) {
+    el('about-button').click();el('help-index').click();select('help-topic','ring-and-enolate-families');
+    if(surface==='lesson') el('help-walk').click();
+    assert.equal(el(surface==='wiki'?'help-since':'help-version').textContent,'v3.8.0');guide.close();
+    for(const [smiles,key,nonmatch] of [['C1=CC=CC=C1','benzene-ring','alicyclic-hydrocarbon'],['C1=CCCCC1','alicyclic-hydrocarbon','benzene-ring'],[surface==='wiki'?'[CH2-]C(=O)C':'C=C([O-])C','enolate','alicyclic-hydrocarbon']]) {
+      el('formula-input').value=smiles;el('search-form').dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));
+      await until(()=>!app.state.busy,smiles);assert(el('form-error').hidden,el('form-error').textContent);
+      select('group-filter',key);assert.equal(app.state.filtered.length,1,smiles);select('group-filter',nonmatch);assert.equal(app.state.filtered.length,0,smiles);
+    }
+  }
+  assert.deepEqual(errors,[]);console.log('PASS: ring and enolate walkthrough and wiki examples via SMILES search');
 }

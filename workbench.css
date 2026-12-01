@@ -214,6 +214,27 @@ body[data-workspace="models"] .lab-navigation { padding-block:1rem; }
 .desk-list h2 { font:600 1.2rem var(--display); }
 .desk-list > p,.row-meta,.row-measures { font-size:.845rem; line-height:1.55; }
 .desk-list > p,.row-meta { color:var(--muted); }
+#desk-resonance, #university-reference { border-block-start:1px solid var(--line); padding:.7rem 1.1rem; }
+#desk-resonance summary, #university-reference summary { cursor:pointer; font-weight:600; }
+#university-reference > section { max-width:62rem; padding-block:.6rem; }
+#university-reference p { max-width:74ch; line-height:1.65; margin:.6rem 0 1rem; }
+.uni-controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap:.8rem; }
+.uni-controls label { display:grid; gap:.25rem; font-size:.875rem; font-weight:600; }
+.uni-controls :is(input,select) { width:100%; min-width:0; font:inherit; padding:.45rem; color:var(--ink); border:1px solid var(--control-line); border-radius:.4rem; background:var(--surface); }
+#uni-count { color:var(--muted); font:.85rem var(--mono); }
+#uni-reading { max-width:76ch; border-block-start:1px solid var(--line); padding-block:1rem; }
+#uni-reading h2 { font:550 clamp(1.3rem,2.5vw,1.85rem)/1.2 var(--display); }
+#uni-reading h3 { margin-block:1rem .25rem; font:600 1.1rem var(--display); }
+#uni-solution { border-inline-start:3px solid var(--accent); padding:.4rem .85rem; background:var(--accent-soft); }
+#desk-resonance > div { max-width:48rem; margin-block:1rem .4rem; }
+#desk-resonance p { line-height:1.6; margin-block:.5rem 1rem; }
+#resonance-pair { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:.25rem; margin-top:1rem; max-width:36rem; }
+#resonance-pair figure { margin:0; text-align:center; }
+#resonance-pair svg { display:block; width:100%; color:var(--ink); }
+#resonance-pair text { font:600 16px var(--mono); fill:var(--ink); stroke:var(--surface); stroke-width:7px; stroke-linejoin:round; paint-order:stroke; }
+#resonance-pair figcaption { font-size:.83rem; color:var(--muted); }
+.resonance-arrow { font-size:1.6rem; color:var(--accent-ink); }
+@media(max-width:35rem) { #resonance-pair { grid-template-columns:1fr; justify-items:center; } #resonance-pair figure { width:min(100%,15rem); } .resonance-arrow { transform:rotate(90deg); } }
 #desk-rows { list-style:none; padding:0; margin:.9rem 0; }
 .desk-row { padding:.8rem 0; border-block-start:1px solid var(--line); }
 .desk-bulk { display:flex; align-items:center; flex-wrap:wrap; gap:.2rem .55rem; margin-block:.65rem; }

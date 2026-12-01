@@ -22,8 +22,9 @@ test('formula worker reports the actual valence search, independently of molecul
   const load=file=>vm.runInContext(fs.readFileSync(path.join(__dirname,file),'utf8'),ctx,{filename:file});
   ctx.importScripts=(...files)=>files.forEach(load);ctx.postMessage=msg=>{if(msg.result)results.push(msg.result);};
   load('chemistry-worker.js');
-  for(const formula of ['C2H6O','C4H6','C8H18'])ctx.onmessage({data:{request:1,parsed:{formula}}});
-  const [oxygen,unsaturated,octanes]=results;
+  for(const formula of ['C2H6O','C4H6','C8H18','C6H6'])ctx.onmessage({data:{request:1,parsed:{formula}}});
+  const [oxygen,unsaturated,octanes,benzeneFormula]=results;
+  assert.deepEqual(Array.from(benzeneFormula.isomers.find(g=>g.name==='Benzene').tags).sort(),['benzene-ring','cyclic']);
   assert.deepEqual(JSON.parse(JSON.stringify(oxygen.deduction)),{hydrogenLimit:6,skeletons:2,layers:[]});
   same(unsaturated.deduction.hydrogenLimit,10);same(unsaturated.deduction.skeletons,2);
   assert.deepEqual(Array.from(unsaturated.deduction.layers),[5,9]);same(unsaturated.isomers.length,9);
@@ -36,6 +37,52 @@ test('functional groups preserve correct classifications',()=>{
   same(isomers.filter(g=>g.tags.includes('secondary-halogenoalkane')).length,1);
   same(isomers.filter(g=>g.tags.includes('tertiary-halogenoalkane')).length,1);
 });
+test('ring tags describe explicit neutral connectivity, not names or guessed aromaticity',()=>{
+  for (const [s, expected] of [
+    ['C1=CC=CC=C1', ['cyclic','benzene-ring']], ['C1C=CC=CC=1', ['cyclic','benzene-ring']],
+    ['CC1=CC=CC=C1', ['cyclic','benzene-ring']], ['OC1=CC=CC=C1', ['cyclic','benzene-ring']],
+    ['C=CC1=CC=CC=C1', ['cyclic','benzene-ring','alkene']], ['C1=CC=C2C=CC=CC2=C1', ['cyclic','benzene-ring']],
+    ['C1CCC1', ['cyclic','alicyclic-hydrocarbon']], ['C1=CCC=CC1', ['cyclic','alicyclic-hydrocarbon','alkene']],
+    ['C1=C=CC=CC1', ['cyclic','alicyclic-hydrocarbon','alkene']],
+    ['C1#CCCCCCC1', ['cyclic','alicyclic-hydrocarbon','alkyne']], ['C1CC2CCC1C2', ['cyclic','alicyclic-hydrocarbon']],
+    ['C1CCOC1', ['cyclic','ether']], ['C1=CC=NC=C1', ['cyclic']], ['C1CC1O', ['cyclic','alcohol','secondary-alcohol']],
+    ['C1=CC=CC=CC=CC=C1', ['cyclic']], ['C1=CC=CC=CC=C1', ['cyclic','alicyclic-hydrocarbon','alkene']],
+    ['O=C1C=CC(=O)C=C1', ['cyclic','ketone','alkene']], ['O=C1C(=O)C=CC=C1', ['cyclic','ketone','alkene']],
+    ['N1C=CC=C1', ['cyclic']], ['CN1C=CC=C1', ['cyclic']], ['N1CCCC1', ['cyclic','amine']],
+    ['NC1=CC=CC=C1', ['cyclic','benzene-ring','amine']], ['C=CC=CC=C', ['alkene']],
+    ['C=CO', ['enol','alkene']], ['C=COC', ['ether','alkene']], ['C=CCO', ['alcohol','primary-alcohol','alkene']],
+    ['CC(C)C', ['alkane']], ['C', ['alkane']], ['CCCC', ['alkane']]
+  ]) {
+    assert.deepEqual(C.tagsFor(C.readSmiles(s)).sort(), expected.sort(), s);
+  }
+  assert.throws(()=>C.readSmiles('C=C[O-]'),/charges/);
+  const atoms=Array(65).fill('C');
+  assert.throws(()=>C.tagsFor({atoms,m:atoms.map(()=>atoms.map(()=>0))}),/64/);
+});
+
+test('page load order uses the audited ring search once per candidate, only if plausible',()=>{
+  const ctx=vm.createContext({});
+  const load=file=>vm.runInContext(fs.readFileSync(path.join(__dirname,file),'utf8'),ctx,{filename:file});
+  load('chemistry.js'); load('orbitals.js');
+  const {benzeneRings}=ctx.MoleculeOrbitals; let searches=0;
+  ctx.MoleculeOrbitals.benzeneRings=g=>{searches++;return benzeneRings(g);};
+  ctx.Chem.enumerate('C4H8'); ctx.Chem.resolveName('cyclohexene'); ctx.Chem.describe(ctx.Chem.readSmiles('C=CC=CC=C'));
+  same(searches,0);
+  assert(ctx.Chem.describe(ctx.Chem.readSmiles('C'.repeat(58)+'C1=CC=CC=C1')).tags.includes('benzene-ring'));
+  same(searches,1);
+  ctx.MoleculeOrbitals.benzeneRings=()=>{throw new RangeError('ring search budget');};
+  assert.throws(()=>ctx.Chem.resolveName('benzene'),/budget/);
+});
+
+test('family grouping uses specific ring and toolkit tags without calling heterocycles hydrocarbons',()=>{
+  const {family}=require('./isomer-types.js');
+  for(const [s,expected] of [['C1=CC=CC=C1','benzene-ring'],['C1CCCC1','alicyclic-hydrocarbon'],['C1=CC=NC=C1','cyclic compound'],['C1CCO1','ether']]) {
+    same(family(C.describe(C.readSmiles(s))),expected);
+  }
+  same(family({atoms:['C','C','O'],tags:['enolate']}),'enolate');
+  same(family({atoms:['C','N'],tags:['aromatic','cyclic']}),'aromatic');
+});
+
 test('double and triple bonds are separate, preserved graph edges',()=>{
   const isomers=C.enumerate('C4H6').isomers;
   assert(isomers.some(g=>g.bonds.some(b=>b.order===3)));

@@ -205,7 +205,7 @@ class StructureInsightTests(unittest.TestCase):
             "O=CC(=O)C": {"aldehyde", "ketone"}, "CCN(C)C": {"amine"},
             "CC(=O)O": {"carboxylic-acid"}, "O=COC": {"ester"}, "NC=O": {"amide"},
             "C=CC#CC#N": {"alkene", "alkyne", "nitrile"}, "SC1CC1": {"thiol"},
-            "Oc1cccc(Br)c1": {"phenol", "halogenated-carbon"}, "COOC": {"peroxide"},
+            "Oc1cccc(Br)c1": {"benzene-ring", "phenol", "halogenated-carbon"}, "COOC": {"peroxide"},
             "CC(=O)OC(=O)C": set(), "NS(=O)(=O)C": set(), "CC(=O)[O-]": set(),
             "[NH4+].[Cl-]": set(), "O=c1cccc[nH]1": set(),
         }
@@ -213,9 +213,89 @@ class StructureInsightTests(unittest.TestCase):
             with self.subTest(text=text):
                 record = parsed(text)
                 self.assertEqual(set(self.matches(record)), keys)
-                self.assertEqual(set(record["tags"]) & {k for k, _, _ in service._MOTIFS}, keys)
+                self.assertEqual(set(record["tags"]) & {k for k, *_ in service._MOTIFS}, keys)
         self.assertNotIn("halogenoalkane", parsed("Brc1ccccc1")["tags"])
         self.assertIn("secondary-halogenoalkane", parsed("CC(Cl)C")["tags"])
+
+    def test_alkane_is_a_single_acyclic_saturated_hydrocarbon(self):
+        for text in ("C", "CC(C)C", "[2H]CC"):
+            with self.subTest(text=text):
+                self.assertIn("alkane", parsed(text)["tags"])
+        for text in ("C1CC1", "C=C", "C#C", "CCO", "C.C", "[CH3]", "[CH3+]", "[H][H]"):
+            with self.subTest(text=text):
+                self.assertNotIn("alkane", parsed(text)["tags"])
+
+    def test_enol_requires_neutral_vinylic_hydroxyl(self):
+        for text in ("C=CO", "C=C(O)C", "C=CO[H]"):
+            with self.subTest(text=text):
+                record = parsed(text)
+                self.assertEqual(self.matches(record)["enol"], [["a1", "a2", "a3"]])
+                self.assertIn("enol", record["tags"])
+        for text in ("C=C[O-]", "CC[O-]", "OC1=CC=CC=C1", "C=CCO", "C=COC"):
+            with self.subTest(text=text):
+                record = parsed(text)
+                self.assertNotIn("enol", self.matches(record))
+                self.assertNotIn("enol", record["tags"])
+
+    def test_conjugated_ring_tags_and_side_chains(self):
+        for text, expected in (
+                ("O=C1C=CC(=O)C=C1", {"ketone", "alkene"}),
+                ("C1=CC=CC=CC=C1", {"alkene", "alicyclic-hydrocarbon"}),
+                ("N1C=CC=C1", set()), ("N1CCCC1", {"amine"}),
+                ("C=CC1=CC=CC=C1", {"alkene", "benzene-ring"}),
+                ("C1=CC=C2C=CC=CC2=C1", {"benzene-ring"})):
+            with self.subTest(text=text):
+                self.assertEqual(set(self.matches(parsed(text))), expected)
+
+    def test_enolate_resonance_and_neighboring_nonmatches(self):
+        for text in ("C=C([O-])C", "[CH2-]C(=O)C"):
+            with self.subTest(text=text):
+                record = parsed(text)
+                self.assertEqual(self.matches(record)["enolate"], [["a1", "a2", "a3"]])
+                self.assertIn("enolate", record["tags"])
+                self.assertEqual(service.parse({"molecule": record})["molecules"][0]["charges"], record["charges"])
+        for text in ("CC[O-]", "[O-]c1ccccc1", "C=C(O)C", "CC(=O)[O-]", "[CH2-]CC=O"):
+            with self.subTest(text=text):
+                record = parsed(text)
+                self.assertNotIn("enolate", self.matches(record))
+                self.assertNotIn("enolate", record["tags"])
+
+    def test_enolate_contributors_preserve_only_independent_double_bond_motifs(self):
+        for left, right, other in (
+                ("C=C([O-])C", "[CH2-]C(=O)C", {}),
+                ("C=C[O-]", "[CH2-]C=O", {}),
+                ("C=C([O-])C(=O)C=C", "[CH2-]C(=O)C(=O)C=C",
+                 {"ketone": [["a2", "a4", "a5", "a6"]], "alkene": [["a6", "a7"]]})):
+            for text in (left, right):
+                with self.subTest(text=text):
+                    record = parsed(text)
+                    expected = {"enolate": [["a1", "a2", "a3"]], **other}
+                    self.assertEqual(self.matches(record), expected)
+                    self.assertEqual(set(record["tags"]), set(expected))
+
+    def test_ring_families_and_generic_topology(self):
+        cases = (
+            ("C1=CC=CC=C1", "benzene-ring", [1, 2, 3, 4, 5, 6]),
+            ("Oc1ccccc1", "benzene-ring", [2, 3, 4, 5, 6, 7]),
+            ("c1ccc2c(c1)CCCC2", "benzene-ring", [1, 2, 3, 4, 5, 6]),
+            ("CC1CC1", "alicyclic-hydrocarbon", [2, 3, 4]),
+            ("C1CCC2CCCCC2C1", "alicyclic-hydrocarbon", range(1, 11)),
+            ("C1=CCCCC1", "alicyclic-hydrocarbon", [1, 2, 3, 4, 5, 6]),
+            ("c1ccncc1", None, []), ("OC1CC1", None, []), ("C1CO1", None, []),
+            ("[O-]C1=CCCC1", "enolate", [1, 2, 3]), ("C1CC1.C", None, []),
+            ("CCCC", None, []),
+        )
+        keys = {"alicyclic-hydrocarbon", "benzene-ring", "enolate"}
+        for text, key, evidence in cases:
+            with self.subTest(text=text):
+                record = parsed(text)
+                matches = self.matches(record)
+                expected = {key} if key else set()
+                self.assertEqual(keys & matches.keys(), expected)
+                self.assertEqual(keys.intersection(record["tags"]), expected)
+                self.assertEqual("cyclic" in record["tags"], text != "CCCC")
+                if key:
+                    self.assertEqual(matches[key], [sorted(f"a{i}" for i in evidence)])
 
     def test_cycle_rank_independent_of_perceived_faces_and_fragments(self):
         for text, expected in (("C1CC1.C1CCC1.Cl", 2), ("c1ccc2ccccc2c1", 2),

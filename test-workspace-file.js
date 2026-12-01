@@ -7,6 +7,20 @@ const state = {bench,view:{mode:'3d',benzene:'cloud'},rows:[
   {id:7,input:'C[C@H](F)CC',visible:true,picked:true},
   {id:3,input:' [13CH3][O-] ',visible:false,picked:true},
   {id:9,input:'',visible:true,picked:false}]};
+const workedName = 'ethanol-routes.orgchem.json';
+const workedText = fs.readFileSync(path.join(__dirname,workedName),'utf8');
+const worked = F.parse(workedText);
+const workedRack = new Map(worked.bench.plates.map(p=>[p.id,p]));
+assert.equal(JSON.parse(workedText).version,2); // A shipped export, not a migrated legacy file.
+assert.deepEqual([...workedRack.keys()],['1','2','3','4','5']);
+assert.equal(workedRack.get('2').stockId,'dichromate');
+assert.deepEqual(['1','3','4','5'].map(id=>workedRack.get(id).smiles),['CCO','CC=O','CC(=O)O','CC(=O)O']);
+for(const [id,expected] of [['4',[['1','4','2','reflux']]],['5',[['1','3','2','distil'],['3','5','2','reflux']]]]) {
+  const {steps,missingEarlier}=history.traceRoute(workedRack,id);
+  assert(!missingEarlier);assert.deepEqual(steps.map(s=>[s.substrate.id,s.product.id,s.reagent.id,s.history.condition]),expected);
+}
+const fork=history.routeFork(workedRack,'5','4');
+assert.deepEqual([fork.shared.id,fork.left.fork.product.id,fork.right.fork.product.id],['1','3','4']);
 const decoded = F.parse(F.serialize(state));
 assert.equal(decoded.format,'orgchem-workspace');assert.equal(decoded.version,2);
 assert.deepEqual(decoded.view,state.view);assert.deepEqual(decoded.rows,state.rows);assert.deepEqual(decoded.bench,bench);
@@ -154,6 +168,28 @@ async function deskChecks(){
     assert(rows()[0].querySelector('.row-formula').textContent);
     assert.deepEqual(F.parse(F.serialize({...current(),bench})).rows,current().rows);
     click('desk-starter-chain');const original=current(), initialRows=rows();
+    // Exercise the shipped file through the normal picker without the chemistry service.
+    choose(new w.File([workedText],workedName));await tick();
+    assert.equal(el('desk-file-status').textContent,w.AtlasI18n.t('workspaceFile.opened'));
+    assert.equal(w.ChemistryClient.available,false);assert.deepEqual(current(),{view:worked.view,rows:worked.rows});
+    const rack=()=>JSON.parse(JSON.stringify(w.ReactionPlates.capture()));
+    assert.deepEqual(rack(),worked.bench);
+    click('show-reagents');el('plate-lab').open=true;
+    const acid=el('plate-rack').querySelector('[data-plate="5"]');
+    async function disclose(panel){
+      const toggled=new Promise(done=>panel.addEventListener('toggle',done,{once:true}));
+      panel.querySelector('summary').click();await toggled;await tick();
+    }
+    await disclose(acid.querySelector('.plate-route'));
+    assert.equal(acid.querySelectorAll('.plate-route-steps > li').length,2);
+    const routes=acid.querySelector('.plate-forks');await disclose(routes);
+    assert.equal(routes.querySelector('select').value,'4');
+    assert.match(routes.textContent,/Shared starting plate: P1/);
+    assert.deepEqual(Array.from(routes.querySelectorAll('figcaption strong'),n=>n.textContent),['P5 · '+workedRack.get('5').label,'P4 · '+workedRack.get('4').label]);
+    assert.equal(routes.querySelectorAll('img[src^="data:image/svg+xml"]').length,2,'Both acid endpoints draw in 2D offline');
+    assert.deepEqual(rack(),worked.bench);click('plate-files');click('desk-undo');
+    assert.deepEqual(current(),original);assert.deepEqual(rack(),history.empty());
+    console.log('PASS shipped ethanol workspace opens, traces and compares two routes in offline 2D');
     await startRead()();assert.deepEqual(current(),restore);assert(el('desk-all').indeterminate);
     click('desk-undo');assert.deepEqual(rows(),initialRows);assert.deepEqual(current(),original);
     await startRead()('{');assert.deepEqual(current(),original);assert(!el('desk-redo').disabled);
@@ -187,7 +223,6 @@ async function deskChecks(){
     click('desk-redo');assert(restarted.signal.aborted);restarted.resolve({record:null,geometry:null,reason:'parse-failed'});await tick();assert.deepEqual(current(),restore);
     // Stock plates need no structure lookup. Import a nonempty bench and undo/redo the whole file.
     const stockBench={...bench,plates:[{...bench.plates[0],smiles:'O',role:'reagent',stockId:'water',label:'Water'}]};
-    const rack=()=>JSON.parse(JSON.stringify(w.ReactionPlates.capture()));
     const priorBench=rack(),priorDesk=current();
     await startRead()(F.serialize({...original,bench:stockBench}));
     assert.deepEqual(rack(),stockBench);assert.deepEqual(current(),original);

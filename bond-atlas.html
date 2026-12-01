@@ -313,6 +313,24 @@ dialog::backdrop { background:color-mix(in srgb,var(--ink) 40%,transparent); }
     <div class="desk-comparison"><p id="desk-comparison-status" role="status"></p><ul id="desk-comparison-labels" aria-live="polite" aria-atomic="true" hidden></ul>
       <details id="desk-comparison-note" hidden><summary data-i18n="compare.note">What changed?</summary><p id="desk-comparison-why"></p></details>
     </div>
+    <details id="desk-resonance"><summary data-i18n="resonance.title">Resonance structures</summary>
+      <div lang="en" dir="ltr"><p>The double-headed arrow (↔) connects two ways to draw <strong>one</strong> molecule or ion. Follow the same atom from left to right: the bonds holding atoms together stay in place; the electron pairs are assigned differently. This is not a reaction or an equilibrium.</p>
+        <label for="resonance-example">Worked example</label> <select id="resonance-example" class="compact-select"></select>
+        <div id="resonance-pair"></div><p id="resonance-note" aria-live="polite"></p>
+      </div>
+    </details>
+    <details id="university-reference"><summary data-i18n="university.title">University organic chemistry</summary>
+      <section lang="en" dir="ltr" aria-label="Undergraduate organic chemistry reference">
+        <p class="uni-intro">A two-semester field guide: reason from structure, predict reactivity, and test a proposed structure against evidence. Each topic has a problem you can try before revealing the reasoning. These are readings, not simulated reactions or measured spectra.</p>
+        <div class="uni-controls"><label>Subject area<select id="uni-area" class="compact-select"><option value="">All areas</option></select></label>
+          <label>Search topics<input type="search" id="uni-query" placeholder="e.g. resonance, NMR, extraction"></label>
+          <label>Topic<select id="uni-topic" class="compact-select"></select></label></div>
+        <p id="uni-count" role="status"></p><article id="uni-reading" aria-labelledby="uni-title"><h2 id="uni-title"></h2><div id="uni-concepts"></div>
+          <h3>Try the problem</h3><p id="uni-question"></p><details id="uni-solution"><summary>Show reasoning</summary><p id="uni-answer"></p><h3>Common pitfall</h3><p id="uni-pitfall"></p></details>
+        </article>
+        <p class="input-note">For a full textbook treatment, see <a href="https://openstax.org/details/books/organic-chemistry" target="_blank" rel="noopener noreferrer">OpenStax Organic Chemistry</a> (external; internet required). For definitions and nomenclature, consult the <a href="https://goldbook.iupac.org/" target="_blank" rel="noopener noreferrer">IUPAC Gold Book</a>.</p>
+      </section>
+    </details>
     <footer class="desk-footer"><span id="desk-caption"></span><span hidden id="desk-benz-note"></span><span id="desk-status" role="status"></span></footer>
   </section>
   <section id="reaction-panel" aria-labelledby="rx-title" hidden>
@@ -394,7 +412,7 @@ dialog::backdrop { background:color-mix(in srgb,var(--ink) 40%,transparent); }
   <form id="search-form" novalidate>
     <div class="searchbar">
       <label class="field formula-field" for="formula-input"><span class="field-label">Formula, compound name or SMILES</span><span class="input-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="m15.5 15.5 5 5"></path></svg><input id="formula-input" name="formula" value="C4H10O" placeholder="C4H10O alcohol · acetone · smiles: CCC#C" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="entry-help"></span></label>
-      <label class="field filter-field" for="group-filter"><span class="field-label">Functional group</span><select id="group-filter" name="group"><option value="all">All functional groups</option><optgroup label="Alcohols"><option value="alcohol">Alcohol</option><option value="primary-alcohol">Primary alcohol</option><option value="secondary-alcohol">Secondary alcohol</option><option value="tertiary-alcohol">Tertiary alcohol</option></optgroup><optgroup label="Halogenoalkanes"><option value="halogenoalkane">Halogenoalkane</option><option value="primary-halogenoalkane">Primary halogenoalkane</option><option value="secondary-halogenoalkane">Secondary halogenoalkane</option><option value="tertiary-halogenoalkane">Tertiary halogenoalkane</option></optgroup><optgroup label="Other groups"><option value="ether">Ether</option><option value="aldehyde">Aldehyde</option><option value="ketone">Ketone</option><option value="carboxylic-acid">Carboxylic acid</option><option value="ester">Ester</option><option value="amine">Amine</option><option value="amide">Amide</option><option value="nitrile">Nitrile</option><option value="alkane">Alkane / cycloalkane</option><option value="alkene">Alkene</option><option value="alkyne">Alkyne</option><option value="cyclic">Cyclic structure</option><option value="enol">Enol</option><option value="peroxide">Peroxide</option></optgroup></select></label>
+      <label class="field filter-field" for="group-filter"><span class="field-label">Functional group</span><select id="group-filter" name="group"><option value="all">All functional groups</option><optgroup label="Alcohols"><option value="alcohol">Alcohol</option><option value="primary-alcohol">Primary alcohol</option><option value="secondary-alcohol">Secondary alcohol</option><option value="tertiary-alcohol">Tertiary alcohol</option></optgroup><optgroup label="Halogenoalkanes"><option value="halogenoalkane">Halogenoalkane</option><option value="primary-halogenoalkane">Primary halogenoalkane</option><option value="secondary-halogenoalkane">Secondary halogenoalkane</option><option value="tertiary-halogenoalkane">Tertiary halogenoalkane</option></optgroup><optgroup label="Other groups"><option value="ether">Ether</option><option value="aldehyde">Aldehyde</option><option value="ketone">Ketone</option><option value="carboxylic-acid">Carboxylic acid</option><option value="ester">Ester</option><option value="amine">Amine</option><option value="amide">Amide</option><option value="nitrile">Nitrile</option><option value="alkane">Alkane / cycloalkane</option><option value="alkene">Alkene</option><option value="alkyne">Alkyne</option><option value="cyclic">Cyclic</option><option value="benzene-ring">Benzene ring</option><option value="alicyclic-hydrocarbon">Alicyclic hydrocarbon</option><option value="enol">Enol</option><option value="enolate">Enolate</option><option value="peroxide">Peroxide</option></optgroup></select></label>
       <button class="primary-button" id="find-button" type="submit"><span id="find-label" data-i18n="shell.find">Find isomers</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"></path></svg></button>
     </div>
   </form>
@@ -549,8 +567,8 @@ dialog::backdrop { background:color-mix(in srgb,var(--ink) 40%,transparent); }
   const geometryKey=g=>R.cacheKey(g);
   function getGeometry3D(g){if(R.isRecord(g))return R.geometry(g);const key=geometryKey(g);if(!geomCache.has(key))geomCache.set(key,MoleculeGeometry.layout3D(g));return geomCache.get(key);}
   const elementNames = { C:'Carbon', H:'Hydrogen', O:'Oxygen', N:'Nitrogen', F:'Fluorine', Cl:'Chlorine', Br:'Bromine', I:'Iodine' };
-  const tagNames = { carbocation:'Carbocation', alcohol:'Alcohol', 'primary-alcohol':'Primary alcohol', 'secondary-alcohol':'Secondary alcohol', 'tertiary-alcohol':'Tertiary alcohol', halogenoalkane:'Halogenoalkane', 'primary-halogenoalkane':'Primary halogenoalkane', 'secondary-halogenoalkane':'Secondary halogenoalkane', 'tertiary-halogenoalkane':'Tertiary halogenoalkane', ether:'Ether', aldehyde:'Aldehyde', ketone:'Ketone', 'carboxylic-acid':'Carboxylic acid', ester:'Ester', alkane:'Alkane', alkene:'Alkene', alkyne:'Alkyne', amine:'Amine', amide:'Amide', nitrile:'Nitrile', cyclic:'Cyclic', enol:'Enol', peroxide:'Peroxide' };
-  const priority = ['carbocation','primary-alcohol','secondary-alcohol','tertiary-alcohol','primary-halogenoalkane','secondary-halogenoalkane','tertiary-halogenoalkane','carboxylic-acid','ester','amide','aldehyde','ketone','ether','amine','nitrile','peroxide','enol','alkyne','alkene','alkane','cyclic'];
+  const tagNames = { carbocation:'Carbocation', alcohol:'Alcohol', 'primary-alcohol':'Primary alcohol', 'secondary-alcohol':'Secondary alcohol', 'tertiary-alcohol':'Tertiary alcohol', halogenoalkane:'Halogenoalkane', 'primary-halogenoalkane':'Primary halogenoalkane', 'secondary-halogenoalkane':'Secondary halogenoalkane', 'tertiary-halogenoalkane':'Tertiary halogenoalkane', ether:'Ether', aldehyde:'Aldehyde', ketone:'Ketone', 'carboxylic-acid':'Carboxylic acid', ester:'Ester', alkane:'Alkane', alkene:'Alkene', alkyne:'Alkyne', amine:'Amine', amide:'Amide', nitrile:'Nitrile', cyclic:'Cyclic', 'benzene-ring':'Benzene ring', 'alicyclic-hydrocarbon':'Alicyclic hydrocarbon', enol:'Enol', enolate:'Enolate', peroxide:'Peroxide' };
+  const priority = ['enolate','carbocation','primary-alcohol','secondary-alcohol','tertiary-alcohol','primary-halogenoalkane','secondary-halogenoalkane','tertiary-halogenoalkane','carboxylic-acid','ester','amide','aldehyde','ketone','ether','amine','nitrile','peroxide','enol','benzene-ring','alicyclic-hydrocarbon','alkyne','alkene','alkane','cyclic'];
   const color = key => getComputedStyle(document.documentElement).getPropertyValue(key).trim();
   const elementColor = e => color('--atom-' + e) || color('--ink');
   const wideSplit=matchMedia('(min-width:1001px)');
@@ -604,8 +622,12 @@ dialog::backdrop { background:color-mix(in srgb,var(--ink) 40%,transparent); }
   wideSplit.addEventListener('change',()=>{if(state.split&&!wideSplit.matches)setSplit(false);});
   function formulaHTML(formula) { return String(formula).split(/(\[\d+[A-Z][a-z]?\])/).map(part=>/^\[(\d+)([A-Z][a-z]?)\]$/.test(part)?part.replace(/^\[(\d+)([A-Z][a-z]?)\]$/,'<sup>$1</sup>$2'):part.replace(/(\d+)/g,'<sub>$1</sub>')).join(''); }
   function prettyFormula(formula) { return R.prettyFormula(formula); }
-  function mainTag(g) { const tag=priority.find(tag=>g.tags.includes(tag));return T('explorer.tag.'+(tag||'valid'),{},tagNames[tag]||'Valence-valid structure'); }
-  function allDescriptions(g) { const primary=mainTag(g),cyclic=T('explorer.tag.cyclic',{},'Cyclic');return primary+(g.tags.includes('cyclic')&&primary!==cyclic?' · '+cyclic:''); }
+  function allDescriptions(g) {
+    const tags=priority.filter(tag=>g.tags.includes(tag)),group=$('group-filter').value;
+    // Keep the broader matching label (e.g. Alcohol) alongside its specific subtype.
+    if(g.tags.includes(group)&&!tags.includes(group))tags.push(group);
+    return (tags.length?tags:['valid']).map(tag=>T('explorer.tag.'+tag,{},tagNames[tag]||'Valence-valid structure')).join(' · ');
+  }
   function getLayout(g, displayed) { if(R.isRecord(g))return g.layouts[displayed?'displayed':'skeletal'];const key = geometryKey(g) + ':' + displayed; if (!layoutCache.has(key)) layoutCache.set(key, MoleculeGeometry.layout2D(g, displayed)); return layoutCache.get(key); }
   function drawStructure(canvas, g, mode, miniature) {
     const rect = canvas.getBoundingClientRect(); if (!rect.width || !rect.height) return;
@@ -659,24 +681,27 @@ dialog::backdrop { background:color-mix(in srgb,var(--ink) 40%,transparent); }
     if(key){const text=document.createElement('span');ui(text,key);region.append(text);}
     else{const label=document.createElement('span');label.className='technical-label';ui(label,'prefs.technical');const detail=document.createElement('span');detail.textContent=message;region.append(label,document.createTextNode(' '),detail);}
   }
-  function parseQuery(text) {
-    const mode=$('input-mode').value;
-    if(mode==='name'||mode==='smiles'||/^(?:name|smiles)\s*:/i.test(text.trim())) return MoleculeFormats.parseEntry(text,mode);
-    let formula=text.replace(/[₀-₉]/g,d=>String('₀₁₂₃₄₅₆₇₈₉'.indexOf(d))), filter=null;
-    const words = [
+  const filterWords = [
       ['primary halogenoalkanes?','primary-halogenoalkane'],['secondary halogenoalkanes?','secondary-halogenoalkane'],['tertiary halogenoalkanes?','tertiary-halogenoalkane'],
       ['primary haloalkanes?','primary-halogenoalkane'],['secondary haloalkanes?','secondary-halogenoalkane'],['tertiary haloalkanes?','tertiary-halogenoalkane'],
       ['primary alcohols?','primary-alcohol'],['secondary alcohols?','secondary-alcohol'],['tertiary alcohols?','tertiary-alcohol'],['carboxylic acids?','carboxylic-acid'],
+      ['benzene rings?','benzene-ring'],['alicyclic hydrocarbons?','alicyclic-hydrocarbon'],['enolates?','enolate'],
       ['halogenoalkanes?','halogenoalkane'],['haloalkanes?','halogenoalkane'],['alcohols?','alcohol'],['aldehydes?','aldehyde'],['ketones?','ketone'],['ethers?','ether'],['esters?','ester'],['amines?','amine'],['amides?','amide'],['nitriles?','nitrile'],['alkanes?','alkane'],['alkenes?','alkene'],['alkynes?','alkyne'],['cyclic','cyclic']
     ];
-    for(const [phrase,key] of words) {
-      const re=new RegExp('\\b'+phrase+'\\b','i');if(!re.test(formula))continue;
-      const rest=formula.replace(re,' ').trim();
-      // Filter words apply only to a formula (or the current result), never part of a name.
-      if(!rest || /^(?:[A-Z][a-z]?\d*\s*)+$/.test(rest.replace(/^formula\s*:\s*/i,''))){filter=key;formula=rest;break;}
+  function splitQuery(text,mode) {
+    const prefix=text.match(/^(name|smiles|formula)\s*:\s*/i);
+    const kind=prefix?prefix[1].toLowerCase():mode;
+    if(kind==='auto'||kind==='formula'){
+      const formula=text.slice(prefix?.[0].length||0).replace(/[₀-₉]/g,d=>String('₀₁₂₃₄₅₆₇₈₉'.indexOf(d)));
+      for(const [phrase,filter] of filterWords){
+        const re=new RegExp('\\b'+phrase+'\\b','i');if(!re.test(formula))continue;
+        const rest=formula.replace(re,' ').trim();
+        if(!rest&&kind==='auto')return {filter};
+        // Do not strip a family from a compound name such as “dimethyl ether”.
+        if(/^(?:[A-Z][a-z]?\d*\s*)+$/.test(rest))return {text:rest,mode:'formula',filter};
+      }
     }
-    if(!formula.trim() && state.result) formula=state.result.formula;
-    return { ...MoleculeFormats.parseEntry(formula.trim(),mode), filter };
+    return {text,mode:kind};
   }
   let worker=null,pending=null;
   function startWorker() {
@@ -716,13 +741,18 @@ dialog::backdrop { background:color-mix(in srgb,var(--ink) 40%,transparent); }
   }
   async function search(preferredId) {
     if(state.busy)return;
+    const {text,mode,filter}=splitQuery($('formula-input').value.trim(),$('input-mode').value);
+    if(!text){
+      if(!filter||!state.result){showError(T('reason.entry'));return;}
+      showError('');$('group-filter').value=filter;changeGroup();return;
+    }
     state.busy=true;const id=++state.generation,controller=new AbortController();state.serviceController=controller;
     showError('');$('workspace').setAttribute('aria-busy','true');$('busy-state').hidden=false;ui('busy-label','explorer.reading');$('find-button').disabled=true;$('group-filter').disabled=true;$('input-mode').disabled=true;$('cancel-search').hidden=false;
     try{
       await ChemistryClient.ready;if(controller.signal.aborted)throw new DOMException('Cancelled','AbortError');
-      let query;const text=$('formula-input').value;
-      try{query=parseQuery(text);}catch(error){
-        const mode=$('input-mode').value,formulaLike=/^(?:formula\s*:\s*)?(?:[A-Z][a-z]?\d*)+(?:\s+(?:alcohol|ether|alkane))?$/.test(text.trim())&&(/\d/.test(text)||mode==='formula');
+      let query;
+      try{query=MoleculeFormats.parseEntry(text,mode);}catch(error){
+        const formulaLike=/^(?:[A-Z][a-z]?\d*)+$/.test(text)&&/\d/.test(text);
         query=await ChemistryClient.parseNameFallback(text,mode,error,{signal:controller.signal});
         if(!query){
           if(error.code==='UNSUPPORTED_NAME'||!ChemistryClient.available||mode==='formula'||mode==='name'||formulaLike)throw error;
@@ -732,18 +762,18 @@ dialog::backdrop { background:color-mix(in srgb,var(--ink) 40%,transparent); }
       if(query.kind==='structures'&&ChemistryClient.available&&!query.isomers.every(R.isRecord)){
         const records=[];for(const g of query.isomers){const parsed=await ChemistryClient.parse(g.notation,'smiles',{signal:controller.signal});records.push(...parsed.molecules.map(m=>g.knownName&&(query.fromName||!m.knownName)?{...m,name:g.name,knownName:true,nameSource:g.nameSource||'Offline connectivity name map'}:m));}query={...query,isomers:records,source:query.fromName?query.source:'RDKit structure input'};
       }
-      if(query.filter)$('group-filter').value=query.filter;else if(query.kind==='structures')$('group-filter').value='all';
       ui('find-label',query.kind==='structures'?'shell.openStructure':'shell.find');ui('busy-label',query.kind==='formula'?'explorer.finding':'explorer.preparing');
       const result=query.kind==='structures'?importedResult(query.isomers,query.source):await findAsync(query.parsed,id);
       if(controller.signal.aborted||id!==state.generation)return;
+      if(filter)$('group-filter').value=filter;else if(query.kind==='structures')$('group-filter').value='all';
       if(query.kind==='formula')$('formula-input').value=result.formula;setResults(result,preferredId);
       if(query.kind==='structures')window.StereoExplorer?.setMolecules(query.isomers,{sync:false});
     }catch(e){showError(e.name==='AbortError'?'Calculation cancelled. Previous results have been kept.':e.message);}
     finally{if(id===state.generation){state.busy=false;state.serviceController=null;$('workspace').setAttribute('aria-busy','false');$('busy-state').hidden=true;$('find-button').disabled=false;$('group-filter').disabled=false;$('input-mode').disabled=false;}}
   }
-  function applyFilter(preferredName) {
+  function applyFilter(preferredName,keepView=false) {
     if(!state.result) return;
-    const group=$('group-filter').value,all=state.result.isomers,previous=state.filtered;
+    const group=$('group-filter').value,all=state.result.isomers,previous=state.filtered,wasTogether=state.together;
     state.filtered=group==='all'?all:all.filter(g=>g.tags.includes(group));
     if(state.pendingScene||state.together){
       const oldIds=new Set(previous.map(g=>g.id));
@@ -774,19 +804,26 @@ dialog::backdrop { background:color-mix(in srgb,var(--ink) 40%,transparent); }
     for(const iso of state.filtered.slice(0,state.visibleLimit)){
       const button=document.createElement('button');button.type='button';button.className='isomer-card';button.setAttribute('aria-pressed','false');uiAttr(button,'aria-label','viewer.cardLabel',()=>({name:iso.name,description:allDescriptions(iso)}));button.dataset.id=iso.id;
       const canvas=document.createElement('canvas');canvas.setAttribute('aria-hidden','true');
-      const text=document.createElement('span'),name=document.createElement('span'),tag=document.createElement('span'),risk=document.createElement('span');name.className='card-name';name.textContent=iso.name;tag.className='card-tag';ui(tag,'viewer.originalReasons',()=>({reasons:sort==='relationship'?relation.get(iso.id):allDescriptions(iso)}));risk.className='card-risk';risk.dataset.flagged=String(iso.stability.score>0);ui(risk,'viewer.originalReasons',()=>({reasons:R.isRecord(iso)?stereoText(iso):(iso.stability.score?'△ ':'')+iso.stability.label}));risk.title=R.isRecord(iso)?'Toolkit chemical state; no thermodynamic stability rank is assigned.':iso.stability.reasons.join(' ')||'No heuristic flags; not a guarantee of stability.';text.append(name,tag,risk);
+      const text=document.createElement('span'),name=document.createElement('span'),tag=document.createElement('span'),risk=document.createElement('span');name.className='card-name';name.textContent=iso.name;tag.className='card-tag';ui(tag,'viewer.originalReasons',()=>({reasons:sort==='relationship'?relation.get(iso.id)+' · '+allDescriptions(iso):allDescriptions(iso)}));risk.className='card-risk';risk.dataset.flagged=String(iso.stability.score>0);ui(risk,'viewer.originalReasons',()=>({reasons:R.isRecord(iso)?stereoText(iso):(iso.stability.score?'△ ':'')+iso.stability.label}));risk.title=R.isRecord(iso)?'Toolkit chemical state; no thermodynamic stability rank is assigned.':iso.stability.reasons.join(' ')||'No heuristic flags; not a guarantee of stability.';text.append(name,tag,risk);
       const arrow=document.createElement('span');arrow.className='card-arrow';arrow.textContent='›';arrow.setAttribute('aria-hidden','true');button.append(canvas,text,arrow);button.addEventListener('click',()=>selectIsomer(iso));list.append(button);
     }
     const chosen=state.filtered.find(g=>g.id===preferredName)||state.filtered.find(g=>g.id===state.selected?.id)||state.filtered[0];
-    selectIsomer(chosen);
+    // A filter can leave the same molecule or Together scene on screen. Rebind
+    // the new cards without resetting the camera, inspection, or stereo controls.
+    if(keepView&&chosen===state.selected&&wasTogether===state.together)markSelection(chosen);
+    else selectIsomer(chosen);
     requestAnimationFrame(drawThumbnails);
   }
   function drawThumbnails(){ const buttons=$('isomer-list').querySelectorAll('.isomer-card');buttons.forEach((b,i)=>{if(state.filtered[i])drawStructure(b.querySelector('canvas'),state.filtered[i],'skeletal',true);}); }
+  function markSelection(iso){
+    $('isomer-list').querySelectorAll('.isomer-card').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.id===iso.id)));
+    ui('selected-description','viewer.description',()=>({group:allDescriptions(iso),stereo:stereoText(iso)}));
+    $('together-button').hidden=state.mode!=='3d'||state.filtered.length<2;
+  }
   function selectIsomer(iso) {
     if(state.selected?.id!==iso.id)cancelPendingScene();
     state.selected=iso;inspection.reset(iso,getGeometry3D(iso),R.isRecord(iso));$('name-consent').checked=false;ui('name-feedback','viewer.empty');
-    $('isomer-list').querySelectorAll('.isomer-card').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.id===iso.id)));
-    $('selected-name').textContent=iso.name;ui('selected-description','viewer.description',()=>({group:allDescriptions(iso),stereo:stereoText(iso)}));
+    markSelection(iso);$('selected-name').textContent=iso.name;
     const generated=SystematicNames.generate(iso);
     $('connectivity-name').hidden=!generated;
     $('connectivity-name-value').textContent=generated?.name||'';
@@ -810,7 +847,6 @@ dialog::backdrop { background:color-mix(in srgb,var(--ink) 40%,transparent); }
     $('copy-fallback').hidden=true;ui('copy-label','viewer.copy');
     uiAttr('model3d','aria-label','viewer.imageLabel',()=>({name:iso.name,stereo:stereoText(iso)}));
     uiAttr('model2d','aria-label','viewer.structureImage',()=>({name:iso.name,view:T(state.mode==='displayed'?'viewer.displayed':'viewer.skeletal'),notation:iso.notation}));
-    $('together-button').hidden=state.mode!=='3d'||state.filtered.length<2;
     const missing=R.isRecord(iso)&&!R.geometry(iso);$('geometry-status').hidden=!missing;ui('geometry-status',missing?'viewer.geometryMissing':'viewer.empty');
     showView(state.labView);renderLegend();renderMolecule(true);
     document.dispatchEvent(new CustomEvent('bondatlas:selection',{detail:{molecule:iso}}));
@@ -988,7 +1024,8 @@ dialog::backdrop { background:color-mix(in srgb,var(--ink) 40%,transparent); }
   function changeSort(){state.visibleLimit=40;applyFilter(state.selected?.id);}
   $('structure-sort').addEventListener('change',changeSort);$('sort-direction').addEventListener('change',changeSort);
   $('sort-use-reference').addEventListener('click',()=>{if(state.selected){state.sortReference=state.selected;changeSort();}});
-  $('group-filter').addEventListener('change',()=>{state.visibleLimit=40;applyFilter();});
+  function changeGroup(){state.visibleLimit=40;applyFilter(undefined,true);}
+  $('group-filter').addEventListener('change',changeGroup);
   $('load-more').addEventListener('click',()=>{state.visibleLimit+=40;applyFilter();});
   document.querySelectorAll('[data-formula]').forEach(b=>b.addEventListener('click',()=>{if(state.busy)return;$('formula-input').value=b.dataset.formula;$('input-mode').value='formula';$('group-filter').value='all';search();}));
   $('clear-filter').addEventListener('click',()=>{$('group-filter').value='all';applyFilter();});
@@ -1070,3 +1107,9 @@ dialog::backdrop { background:color-mix(in srgb,var(--ink) 40%,transparent); }
 <script src="reaction-ui.js"></script>
 <script src="help-topics.js"></script>
 <script src="help-guide.js"></script>
+<script src="resonance.js"></script>
+<script src="university-foundations.js"></script>
+<script src="university-reactivity.js"></script>
+<script src="university-analysis.js"></script>
+<script src="university-methods.js"></script>
+<script src="university-reference.js"></script>

@@ -10,7 +10,7 @@ from urllib.request import urlopen
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def run_suite(files_only=False):
+def run_suite(section='--workspace'):
     # Pass a bound loopback socket to uvicorn rather than guessing an unused port.
     with socket.socket() as sock:
         sock.bind(('127.0.0.1', 0))
@@ -28,11 +28,9 @@ def run_suite(files_only=False):
                 time.sleep(.1)
         else:
             raise RuntimeError('Local chemistry server did not start')
-        if files_only:
-            subprocess.run(['node', 'browser-check/live-dom.mjs', str(port), '--plate-files'], cwd=ROOT, check=True, timeout=120)
-            return
-        subprocess.run(['node', 'browser-check/live-dom.mjs', str(port)], cwd=ROOT, check=True, timeout=300)
-        subprocess.run(['node', 'browser-check/plate-viewer.mjs', str(port)], cwd=ROOT, check=True, timeout=180)
+        subprocess.run(['node', 'browser-check/live-dom.mjs', str(port), section], cwd=ROOT, check=True, timeout=300)
+        if section == '--workspace':
+            subprocess.run(['node', 'browser-check/plate-viewer.mjs', str(port)], cwd=ROOT, check=True, timeout=180)
     finally:
         server.terminate()
         try:
@@ -43,5 +41,6 @@ def run_suite(files_only=False):
 
 
 if __name__ == '__main__':
-    run_suite(files_only=True)
+    run_suite('--plate-files')
+    run_suite('--result-filters')
     run_suite()

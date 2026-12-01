@@ -181,17 +181,77 @@
     const heavy=normalizeGraph(raw); // Validate even when the editor needs the explicit graph.
     return keepHydrogens ? raw : heavy;
   }
-  function tagsFor(g) {
+  function graphEdges(g) {
+    if (g.atoms.length > LIMITS.view) throw Error('Structure viewing supports up to 64 non-hydrogen atoms.');
+    const bonds = [], adj = g.atoms.map(() => []);
+    g.m.forEach((row, a) => row.forEach((order, b) => {
+      if (order && a < b) { bonds.push({ a, b, order }); adj[a].push(b); adj[b].push(a); }
+    }));
+    return { bonds, adj };
+  }
+  function pathWithout(adj, a, b) {
+    const queue = [a], dist = Array(adj.length).fill(-1); dist[a] = 0;
+    for (let k = 0; k < queue.length; k++) {
+      const i = queue[k];
+      for (const j of adj[i]) {
+        if (dist[j] !== -1 || (i === a && j === b)) continue;
+        if (j === b) return dist[i] + 1;
+        dist[j] = dist[i] + 1; queue.push(j);
+      }
+    }
+    return Infinity;
+  }
+  function explicitBenzeneRings(atoms, bonds) {
+    // In the page orbitals.js loads after Chem; the worker imports it explicitly.
+    const detector = root.MoleculeOrbitals || (typeof require === 'function' && require('./orbitals.js'));
+    if (!detector) throw Error('Load orbitals.js to classify explicit alternating carbon six-rings.');
+    return detector.benzeneRings({atoms, bonds});
+  }
+  // Edges of potentially aromatic circuits, not the entire conjugated system:
+  // a styrene side chain, for example, still contains an ordinary alkene.
+  function uncertainPiRings(g, bonds, adj) {
+    const ringAdj = adj.map(() => []);
+    if (!bonds.some(b => b.order > 1)) return ringAdj;
+    const pi = g.atoms.map((e, i) => e === 'O' || e === 'N' || adj[i].some(j => g.m[i][j] > 1));
+    const piAdj = adj.map((row, i) => pi[i] ? row.filter(j => pi[j]) : []);
+    for (const {a,b} of bonds) {
+      if (piAdj[a].length < 2 || piAdj[b].length < 2 || pathWithout(piAdj, a, b) === Infinity) continue;
+      ringAdj[a].push(b); ringAdj[b].push(a);
+    }
+    const seen = new Set();
+    for (let i = 0; i < ringAdj.length; i++) {
+      if (!ringAdj[i].length || seen.has(i)) continue;
+      const ring = [i]; seen.add(i);
+      for (const a of ring) for (const b of ringAdj[a]) if (!seen.has(b)) { seen.add(b); ring.push(b); }
+      // For small isolated carbocycles with one pi bond per carbon we can
+      // count endocyclic electrons. An exocyclic C=O contributes zero (quinone).
+      // Leave fused, heterocyclic and larger ambiguous circuits to the toolkit.
+      if (ring.length > 8 || !ring.every(a => g.atoms[a] === 'C' && ringAdj[a].length === 2 &&
+          adj[a].filter(b => g.m[a][b] > 1).length === 1 && adj[a].some(b =>
+            g.m[a][b] === 2 && (ringAdj[a].includes(b) || g.atoms[b] === 'O')))) continue;
+      const electrons = ring.filter(a => ringAdj[a].some(b => g.m[a][b] === 2)).length;
+      if (electrons % 4 === 0) for (const a of ring) ringAdj[a] = [];
+    }
+    return ringAdj;
+  }
+  function tagsFor(g, { bonds, adj } = graphEdges(g)) {
     const tags = new Set(), h = g.atoms.map((e, i) => VAL[e] - used(g, i));
-    const ns = i => neighbors(g, i), carbonyl = i => g.atoms[i] === 'C' && ns(i).some(j => g.atoms[j] === 'O' && g.m[i][j] === 2);
+    const ns = i => adj[i], carbonyl = i => g.atoms[i] === 'C' && ns(i).some(j => g.atoms[j] === 'O' && g.m[i][j] === 2);
     const sp3 = i => g.atoms[i] === 'C' && ns(i).every(j => g.m[i][j] === 1);
     const level = i => { const c = ns(i).filter(j => g.atoms[j] === 'C').length; return c <= 1 ? 'primary' : c === 2 ? 'secondary' : 'tertiary'; };
-    const numEdges = g.m.reduce((s, r, i) => s + r.filter((v, j) => j > i && v).length, 0);
-    if (numEdges >= g.atoms.length) tags.add('cyclic');
-    if (g.atoms.every(e => e === 'C') && g.m.every(r => r.every(v => v <= 1))) tags.add('alkane');
+    const n = g.atoms.length, cyclic = bonds.length >= n, hydrocarbon = g.atoms.every(e => e === 'C');
+    const uncertainPi = cyclic ? uncertainPiRings(g, bonds, adj) : null;
+    if (cyclic) {
+      tags.add('cyclic');
+      if (n >= 6 && bonds.filter(({a,b,order}) => order === 2 && g.atoms[a] === 'C' && g.atoms[b] === 'C').length >= 3 &&
+          explicitBenzeneRings(g.atoms, bonds).length) tags.add('benzene-ring');
+      if (hydrocarbon && !uncertainPi.some(row => row.length)) tags.add('alicyclic-hydrocarbon');
+    } else if (hydrocarbon && bonds.every(b => b.order === 1)) tags.add('alkane');
+    const alkene = (a, b) => g.atoms[a] === 'C' && g.atoms[b] === 'C' && g.m[a][b] === 2 &&
+      ns(a).length + h[a] === 3 && ns(b).length + h[b] === 3 && !uncertainPi?.[a].includes(b);
     g.atoms.forEach((e, i) => {
       for (const j of ns(i)) if (j > i) {
-        if (e === 'C' && g.atoms[j] === 'C' && g.m[i][j] === 2) tags.add('alkene');
+        if (alkene(i, j)) tags.add('alkene');
         if (e === 'C' && g.atoms[j] === 'C' && g.m[i][j] === 3) tags.add('alkyne');
         if ([e, g.atoms[j]].sort().join('') === 'CN' && g.m[i][j] === 3) tags.add('nitrile');
         if (e === 'O' && g.atoms[j] === 'O') tags.add('peroxide');
@@ -199,7 +259,7 @@
       if (e === 'O') {
         const cs = ns(i).filter(j => g.atoms[j] === 'C' && g.m[i][j] === 1);
         if (h[i] && cs.length === 1 && sp3(cs[0])) { tags.add('alcohol'); tags.add(level(cs[0]) + '-alcohol'); }
-        if (h[i] && cs.some(j => ns(j).some(k => g.atoms[k] === 'C' && g.m[j][k] === 2))) tags.add('enol');
+        if (h[i] && cs.some(j => ns(j).some(k => alkene(j, k)))) tags.add('enol');
         if (cs.length === 2 && !cs.some(carbonyl)) tags.add('ether');
       }
       if (['F', 'Cl', 'Br', 'I'].includes(e)) for (const c of ns(i)) if (sp3(c)) { tags.add('halogenoalkane'); tags.add(level(c) + '-halogenoalkane'); }
@@ -212,32 +272,28 @@
         if (!os.length && !amide && h[i] > 0) tags.add('aldehyde');
         if (ns(i).filter(j => g.atoms[j] === 'C').length === 2) tags.add('ketone');
       }
-      if (e === 'N' && ns(i).every(j => g.m[i][j] === 1) && !ns(i).some(carbonyl)) tags.add('amine');
+      if (e === 'N' && !uncertainPi?.[i].length && ns(i).every(j => g.m[i][j] === 1) && !ns(i).some(carbonyl)) tags.add('amine');
     });
     return [...tags];
   }
-  function stabilityFor(g) {
+  function stabilityFor(g, edges = graphEdges(g), tags = tagsFor(g, edges)) {
+    const { adj } = edges, cyclic = tags.includes('cyclic');
     const flags = new Map(), add = (key, points, reason) => { if (!flags.has(key)) flags.set(key, { points, reason }); };
-    function pathWithout(a, b) {
-      const queue = [[a, 0]], seen = new Set([a]);
-      while (queue.length) { const [i, d] = queue.shift(); for (const j of neighbors(g, i)) { if ((i === a && j === b) || (i === b && j === a)) continue; if (j === b) return d + 1; if (!seen.has(j)) { seen.add(j); queue.push([j, d + 1]); } } }
-      return Infinity;
-    }
     g.atoms.forEach((e, i) => {
-      const ns = neighbors(g, i), doubles = ns.filter(j => g.m[i][j] === 2);
+      const ns = adj[i], doubles = ns.filter(j => g.m[i][j] === 2);
       if (e === 'C' && doubles.length === 2 && doubles.some(j => g.atoms[j] === 'O')) add('ketene', 40, 'Cumulated C=C=O functionality can be highly reactive.');
       if (e === 'C' && ns.filter(j => g.atoms[j] === 'O' && g.m[i][j] === 1 && used(g, j) === 1).length >= 2) add('gem-diol', 16, 'Geminal diol: equilibrium stability depends on substituents and conditions.');
       for (const j of ns) if (j > i) {
         if (e === 'O' && g.atoms[j] === 'O') add('peroxide', 45, 'O–O peroxide bond is a reactive-motif flag.');
         if (g.m[i][j] === 1 && [e, g.atoms[j]].sort().join('') === 'NO') add('n-o', 12, 'N–O bond: reactivity is strongly condition-dependent.');
-        const size = pathWithout(i, j) + 1;
+        const size = cyclic ? pathWithout(adj, i, j) + 1 : Infinity;
         if (size === 3) add('three-ring', 14, 'Three-membered ring introduces angle strain.');
         if (size === 4) add('four-ring', 6, 'Four-membered ring introduces angle strain.');
         if (g.m[i][j] === 3 && size < 8) add('small-ring-triple', 85, 'Triple bond in a ring smaller than eight atoms is highly strained.');
         if (g.m[i][j] === 2 && size < 5) add('small-ring-double', 32, 'Double bond in a three- or four-membered ring adds geometric strain.');
       }
     });
-    if (tagsFor(g).includes('enol')) add('enol', 22, 'Enol form may be less favored than its carbonyl tautomer; conditions matter.');
+    if (tags.includes('enol')) add('enol', 22, 'Enol form may be less favored than its carbonyl tautomer; conditions matter.');
     const score = [...flags.values()].reduce((s, f) => s + f.points, 0);
     return { score, label: score >= 40 ? 'Reactive / high strain' : score ? 'Reactivity / strain flag' : 'No flagged motifs', reasons: [...flags.values()].map(f => f.reason), method: 'Structural heuristic only; not measured or predicted thermodynamic stability.' };
   }
@@ -246,9 +302,8 @@
     g = normalizeGraph(g);
     const { key, order } = canonical(g), h = { atoms: order.map(i => g.atoms[i]), m: order.map(i => order.map(j => g.m[i][j])) };
     if(onAtomOrder)onAtomOrder(order.map(i=>heavy[i]));
-    const bonds = []; h.m.forEach((r, i) => r.forEach((v, j) => { if (v && i < j) bonds.push({ a: i, b: j, order: v }); }));
-    const formula = formulaOf(h);
-    return { id: key, name: name || names.get(key) || 'Imported structure', knownName: names.has(key), notation: smiles(h), tags: tagsFor(h), atoms: h.atoms, bonds, hydrogens: h.atoms.map((e, i) => VAL[e] - used(h, i)), formula, metadata: parseFormula(formula, { enumeration: false }), stability: stabilityFor(h) };
+    const edges = graphEdges(h), formula = formulaOf(h), tags = tagsFor(h, edges);
+    return { id: key, name: name || names.get(key) || 'Imported structure', knownName: names.has(key), notation: smiles(h), tags, atoms: h.atoms, bonds: edges.bonds, hydrogens: h.atoms.map((e, i) => VAL[e] - used(h, i)), formula, metadata: parseFormula(formula, { enumeration: false }), stability: stabilityFor(h, edges, tags) };
   }
   // Offline records represent a single connected component, with hydrogens folded
   // into their parent atoms. Count graph features, not entries in the name map.
