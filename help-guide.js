@@ -7,7 +7,38 @@
   const firstRun = topics.filter(topic => topic.firstRun);
   let steps = firstRun, index = 0;
 
-  for (const {id,title} of topics) picker.add(new Option(title,id));
+  const query = get('help-query');
+  const normalize = text => text.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/[-–—]/g,' ');
+  function indexText(value) {
+    const text = normalize(value);
+    const words = new Set(text.match(/[\p{L}\p{N}]+/gu));
+    // Short chemistry terms such as IR should not match “first” or “pairs”.
+    return term => /^[\p{L}\p{N}]{1,3}$/u.test(term) ? words.has(term) : text.includes(term);
+  }
+  const searchIndex = topics.map(topic => ({
+    topic, inTitle:indexText(topic.title+' '+topic.since),
+    inTask:indexText([topic.title,topic.since,topic.tour,...topic.body].join(' '))
+  }));
+  const selected = () => topics.find(topic => topic.id === picker.value);
+  function filter() {
+    const previous = picker.value;
+    const terms = normalize(query.value).split(/\s+/).filter(Boolean);
+    // Prefer tasks named by the user over incidental mentions in long articles.
+    const hits = searchIndex.filter(hit=>terms.every(hit.inTask));
+    if (terms.length) {
+      const rank = hit => terms.filter(hit.inTitle).length;
+      hits.sort((a,b)=>rank(b)-rank(a));
+    }
+    picker.replaceChildren(...hits.map(({topic})=>new Option(topic.title,topic.id)));
+    if (!terms.length && hits.some(({topic})=>topic.id===previous)) picker.value=previous;
+    picker.disabled = get('help-result').hidden = !hits.length;
+    get('help-clear').disabled = !query.value;
+    get('help-count').textContent = hits.length ? `${hits.length} of ${topics.length} tasks` : 'No matching tasks. Try fewer words or clear the search.';
+    article();
+  }
+  function clearSearch() { query.value=''; filter(); }
+  query.addEventListener('input',filter);
+  get('help-clear').addEventListener('click',()=>{clearSearch();query.focus();});
   function appendDownload(container, filename) {
     if (!filename) return;
     const link = document.createElement('a');
@@ -17,7 +48,12 @@
     container.append(link);
   }
   function article() {
-    const topic = topics[picker.selectedIndex];
+    const topic = selected();
+    if (!topic) {
+      get('help-article').textContent=get('help-since').textContent='';
+      get('help-body').replaceChildren();
+      return;
+    }
     get('help-article').textContent = topic.title;
     get('help-since').textContent = topic.since;
     get('help-body').replaceChildren(...topic.body.map(text => {
@@ -28,7 +64,7 @@
   function wiki() {
     get('help-lesson').hidden = true;
     get('help-wiki').hidden = false;
-    article(); picker.focus();
+    article(); (picker.disabled ? query : picker).focus();
   }
   function step() {
     const topic = steps[index];
@@ -47,17 +83,24 @@
     get('help-next').textContent = index === steps.length-1 ? 'Finish' : 'Next';
     heading.focus();
   }
-  function start(sequence) { steps = sequence; index = 0; step(); }
+  function start(sequence) {
+    if (sequence===firstRun) clearSearch();
+    steps = sequence; index = 0; step();
+  }
   get('about-button').addEventListener('click', () => {
     dialog.showModal();
     // A reader can close the guide, try the step, then return to the same page.
     if (get('help-lesson').hidden && get('help-wiki').hidden) start(firstRun);
-    else (get('help-wiki').hidden ? get('help-step') : picker).focus();
+    else if (get('help-wiki').hidden) get('help-step').focus();
+    else (picker.disabled ? query : picker).focus();
   });
   get('help-start').addEventListener('click', () => start(firstRun));
   get('help-index').addEventListener('click', wiki);
   picker.addEventListener('change', article);
-  get('help-walk').addEventListener('click', () => start([topics[picker.selectedIndex]]));
+  get('help-walk').addEventListener('click', () => {
+    const topic=selected();
+    if (topic) start([topic]);
+  });
   get('help-prev').addEventListener('click', () => { if(index > 0) { index--; step(); } });
   get('help-next').addEventListener('click', () => {
     if (index === steps.length-1) wiki();
@@ -68,4 +111,5 @@
     const coverage = get('coverage'); coverage.open = true;
     coverage.querySelector('summary').focus();
   });
+  filter();
 })();

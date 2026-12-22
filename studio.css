@@ -124,10 +124,53 @@ dialog .dialog-top { padding-block-end:.75rem; border-block-end:1px solid var(--
 .kit-print-only { display:none; }
 .dialog-top > :is(button,form) { flex:none; max-width:42%; }
 .dialog-top h2 { overflow-wrap:anywhere; }
+/* Keep the atom controls outside the SVG so a turn never hides a target. */
+#kit-model [data-atom] { cursor:pointer; }
+.kit-inspector, #kit-neighbours, .uni-actions, .help-search {
+  display:flex; align-items:center; flex-wrap:wrap; gap:.5rem;
+}
+.kit-inspector { border-top:1px solid var(--line); margin-top:.65rem; padding-top:.65rem; }
+.kit-inspector label, #uni-session label, #help-wiki label { font-weight:650; }
+#kit-atom { flex:1; min-width:9rem; font:inherit; }
+#kit-detail { flex-basis:100%; font-size:.85rem; line-height:1.5; }
+#kit-detail:empty, #kit-neighbours:empty { display:none; }
+#kit-neighbours button, #help-clear, #uni-again, #uni-return {
+  border:1px solid var(--line); font-weight:600; color:var(--accent-ink); background:var(--wash);
+}
+#kit-neighbours button:hover, .uni-actions button:hover, #help-clear:hover { border-color:var(--accent); }
+#kit-neighbours button { font-size:.82rem; padding-inline:.65rem; }
+.uni-actions { margin-block:.8rem; }
+#uni-count { margin:0; margin-inline-end:auto; }
+#uni-practice, #uni-got, #uni-reveal, #uni-retry, #help-walk {
+  font-weight:650; background:var(--accent); color:var(--on-accent);
+}
+#uni-session { width:min(43rem,calc(100% - 1.5rem)); overflow-wrap:anywhere; }
+#uni-session p, #uni-marked { line-height:1.65; margin-block:.5rem 1rem; }
+#uni-progress, #help-count { color:var(--muted); font:.85rem var(--mono); }
+#uni-card-title { font:600 1.35rem/1.3 var(--display); }
+#uni-privacy { color:var(--muted); font-size:.85rem; }
+#uni-draft, #help-query, #help-topic {
+  padding:.65rem; color:var(--ink); background:var(--surface); border:1px solid var(--control-line);
+  border-radius:.5rem; min-width:0; font:inherit;
+}
+#uni-draft { display:block; width:100%; resize:vertical; margin-top:.35rem; line-height:1.5; }
+#uni-feedback { background:var(--wash); padding:1rem; border-radius:.75rem; }
+#uni-feedback h4 { margin:0; }
+#uni-feedback .uni-actions { margin-bottom:0; }
+#uni-marked { padding-inline-start:1.5rem; }
+.help-search { margin-top:.35rem; }
+#help-query { flex:1 1 12rem; }
+#help-count { min-height:1.5rem; }
+@media(max-width:480px) {
+  #uni-session, #help-guide { padding:1rem; }
+  #uni-count { flex-basis:100%; }
+  .uni-actions button { flex:1 1 auto; }
+  #uni-feedback { padding:.75rem; }
+}
 @media print {
   body:has(#model-kit[open]) { background:white; }
   body:has(#model-kit[open]) > :not(.shell), .shell:has(#model-kit[open]) > :not(#model-kit),
-  #model-kit :is(button,form,.kit-field,.kit-tools,.kit-exports,summary,#kit-hint),
+  #model-kit :is(button,form,.kit-field,.kit-tools,.kit-inspector,.kit-exports,summary,#kit-hint),
   #kit-solution:not([open]), #model-kit::backdrop, .kit-stage::before { display:none; }
   #model-kit[open] {
     --ink:#172b3a; --accent-ink:#145e59; --muted:#46596a; --line:#b5c1cb;

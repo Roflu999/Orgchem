@@ -101,6 +101,10 @@ def model_kit(page):
     page.locator('#kit-labels').check()
     page.locator('#kit-example').select_option('C=C')
     expect(model.locator('text')).to_have_count(6)
+    model.locator('[data-atom="0"]').click()
+    expect(page.locator('#kit-detail')).to_contain_text('3 bonded atoms · Bond order sum: 4')
+    page.get_by_role('button', name='Follow double bond to C2').press('Enter')
+    expect(page.locator('#kit-atom')).to_have_value('1')
     start = model.inner_html()
     model.press('ArrowRight')
     assert start != model.inner_html()
@@ -112,6 +116,7 @@ def model_kit(page):
     image = ElementTree.parse(event.value.path()).getroot()
     assert image.tag == '{http://www.w3.org/2000/svg}svg'
     assert len(image.findall('.//*[@data-element]')) == 6
+    assert 'C2 · Carbon' in image.attrib['aria-label'] and 'C1 · double' in image.attrib['aria-label']
     assert not image.findall('.//*[@href]')
     page.emulate_media(media='print')
     expect(page.locator('#main-content')).to_be_hidden()
@@ -223,6 +228,22 @@ def plate_workspace(page):
     expect(page.locator('#uni-title')).to_contain_text('IR:')
     key('#uni-solution > summary')
     expect(page.locator('#uni-answer')).to_be_visible()
+    key('#uni-practice')
+    expect(page.locator('#uni-progress')).to_contain_text('1 of 2')
+    page.locator('#uni-draft').fill('Check the carbonyl band')
+    key('#uni-reveal')
+    expect(page.locator('#uni-worked')).to_have_text(page.locator('#uni-answer').text_content())
+    key('#uni-again')
+    expect(page.locator('#uni-draft')).to_have_value('')
+    key('#uni-reveal')
+    key('#uni-got')
+    key('#uni-retry')
+    expect(page.locator('#uni-progress')).to_contain_text('1 of 1')
+    expect(page.locator('#uni-card-title')).to_contain_text('IR:')
+    key('#uni-end')
+    expect(page.locator('#uni-practice')).to_be_focused()
+    expect(page.locator('#uni-answer')).to_be_visible()
+    expect(page.locator('#uni-query')).to_have_value('IR')
     assert not semantics(page)['overflow']
     page.locator('#uni-query').fill('bicarbonate')
     key('#uni-example')
@@ -317,7 +338,12 @@ def plate_workspace(page):
     name = 'bromoethane-fork.orgchem.json'
     key('#about-button')
     key('#help-index')
-    page.locator('#help-topic').select_option('bromoethane-fork')
+    page.locator('#help-query').fill('bromoethane')
+    expect(page.locator('#help-topic')).to_have_value('bromoethane-fork')
+    key('#help-walk')
+    expect(page.locator('#help-version')).to_have_text('v3.9.0')
+    key('#help-next')
+    expect(page.locator('#help-query')).to_have_value('bromoethane')
     with page.expect_download() as event:
         page.get_by_role('link', name='Download ' + name).press('Enter')
     sample = event.value

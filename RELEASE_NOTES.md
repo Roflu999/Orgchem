@@ -1,4 +1,13 @@
-# v3.10.0: Model kit, study sheets and a refreshed workspace
+# v3.11.0: Follow a bond and practise what you read
+
+- **Model workspace → Model kit → Inspect atom** lets you tap an atom or select it by number. Follow a bond to a neighbour, compare single, double and triple bonds and see why the number of neighbours can differ from the bond order sum. Try the oxygen in ethanol and methoxymethane. This works on the 11 study models and locally built structures.
+- **Download SVG** and **Print study sheet** keep the inspection rings and numbered labels. Choose **Whole model** for a clean illustration. Rotation and finish changes keep the selection; changing molecules clears it. The numbers identify atoms in this illustration only, not positions for naming or mapping.
+- **Model workspace → University organic chemistry → Practise these topics** turns any selection of the 45 readings into a self-check round. Try a question, optionally jot down your reasoning, reveal the worked answer and pitfall, then choose **Got it** or **Review again**. **Retry marked topics** repeats only the questions you marked. Ending practice returns to the original reading and solution state. Notes clear on advancing or closing. The app neither grades nor saves your work in practice.
+- **Clear filters** restores the full reading list. Narrowing or widening the search no longer hides an open solution when the selected topic stays the same.
+- **Tutorial & wiki → Browse the wiki → Search the guide** finds tasks by title, instructions or version. Matching titles and release labels get priority. Short terms like IR match whole words only. Finishing a topic walkthrough returns to its filtered list. The five-step introduction is unchanged; the guide now contains 43 versioned tasks.
+- All three workflows are local once the page has loaded. They require neither WebGL nor RDKit, and leave the model list, reaction plates, undo history and `.orgchem.json` format unchanged.
+
+## v3.10.0: Model kit, study sheets and a refreshed workspace
 
 - **Model workspace → Model kit** adds 11 rotatable teaching models, from methane to benzene. Follow the bonds with a mouse, touch or arrow keys, switch between Satin, Enamel and Ink, turn on atom labels and check a prediction with **Show reasoning**. The English lessons and illustrations work after loading without WebGL, RDKit or internet access. These are illustrative shapes, not verified conformers or stereo assignments.
 - **Build model** from a copy of a workspace row or a locally supported name or neutral SMILES (up to 100 characters and 12 non-hydrogen atoms). **Download SVG** saves the current illustration as `orgchem-model.svg`. **Print study sheet** includes the reasoning only when expanded. Neither action replaces desk models, plates or history. Kit state is not written to workspace files.

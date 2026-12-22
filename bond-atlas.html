@@ -331,7 +331,12 @@ dialog::backdrop { background:color-mix(in srgb,var(--ink) 40%,transparent); }
         <div class="uni-controls"><label>Subject area<select id="uni-area" class="compact-select"><option value="">All areas</option></select></label>
           <label>Search topics<input type="search" id="uni-query" placeholder="e.g. resonance, NMR, extraction"></label>
           <label>Topic<select id="uni-topic" class="compact-select"></select></label></div>
-        <p id="uni-count" role="status"></p><article id="uni-reading" aria-labelledby="uni-title"><h2 id="uni-title"></h2><div id="uni-concepts"></div>
+        <div class="uni-actions">
+          <p id="uni-count" role="status"></p>
+          <button type="button" id="uni-clear" class="plain-button">Clear filters</button>
+          <button type="button" id="uni-practice" class="plain-button" aria-haspopup="dialog" aria-controls="uni-session">Practise these topics</button>
+        </div>
+        <article id="uni-reading" aria-labelledby="uni-title"><h2 id="uni-title"></h2><div id="uni-concepts"></div>
           <h3>Try the problem</h3><p id="uni-question"></p><details id="uni-solution"><summary>Show reasoning</summary><p id="uni-answer"></p><h3>Common pitfall</h3><p id="uni-pitfall"></p></details>
           <button type="button" id="uni-example" class="plain-button" aria-controls="desk-resonance" hidden>Try this example</button>
         </article>
@@ -509,6 +514,33 @@ dialog::backdrop { background:color-mix(in srgb,var(--ink) 40%,transparent); }
   </div>
   <details class="coverage" id="coverage"><summary><span>How this lab works</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7 5 5 5-5"></path></svg></summary><p id="technical-language-note" class="technical-language-note" data-i18n="shell.scopeNote">Detailed technical scope below is provided in its original English. Interface translations do not change chemical data.</p><div class="coverage-body" lang="en"><section><h3>Exhaustive within a defined model</h3><p>Every unique connected, neutral, closed-shell bonding graph for supported formulas. Carbon has valence 4, nitrogen 3, oxygen 2, and F, Cl, Br and I valence 1. Rings, branching and multiple bonds are included. Unstable or highly strained candidates remain available but receive lower priority when peroxide, enol, strained-ring or other flagged motifs are detected. The score is a structural heuristic, not a measurement or reliable prediction of stability.</p></section><section><h3>Small molecules, clear limits</h3><p>Formula searches support 12 heavy atoms at DBE 0, 10 at DBE 1, 9 at DBE 2, and 7 at DBE 3–4. Offline structure viewing supports 64 heavy atoms; the RDKit service accepts 256 base atoms, up to 64 stereo results and 50 requested conformers per calculation. Each ring or double bond adds one DBE; a triple bond adds two. Searches stop at 22 seconds or 12,000 candidates with an explanation, never a partial list labeled complete. Imported structures are not an exhaustive isomer search.</p></section><section><h3>Configuration and conformation</h3><p>The RDKit workspace separates supported R/S and E/Z stereoisomers and samples conformers without mixing configurations. Charges, radicals, isotopes and salts are supported where the toolkit and selected format can preserve them. The neutral-only and explicit-Kekulé restrictions apply to the offline compatibility parser, not the RDKit service. Unsupported chemical annotations are reported rather than silently discarded. Primary halogenoalkanes include methyl halides here. Legacy coordinates remain illustrative; the RDKit view uses the selected stereo-verified conformer and reports its geometry method. Qualitative π clouds are separate from imported quantum grids.</p></section></div></details>
   </main>
+  <dialog id="uni-session" aria-labelledby="uni-session-title" lang="en" dir="ltr">
+    <div class="dialog-top"><h2 id="uni-session-title">Practice round</h2><button type="button" class="plain-button" id="uni-end">End practice</button></div>
+    <p id="uni-progress"></p>
+    <h3 id="uni-card-title" tabindex="-1" aria-describedby="uni-progress"></h3>
+    <div id="uni-card">
+      <p id="uni-prompt"></p>
+      <label for="uni-draft">Your reasoning (optional)</label>
+      <textarea id="uni-draft" autocomplete="off" rows="3" aria-describedby="uni-privacy"></textarea>
+      <p id="uni-privacy">Self-check only. Your notes clear when you move on or end practice.</p>
+      <button type="button" id="uni-reveal" class="plain-button" aria-controls="uni-feedback">Reveal reasoning</button>
+      <div id="uni-feedback" hidden>
+        <h4 tabindex="-1" id="uni-feedback-title">Worked answer</h4><p id="uni-worked"></p>
+        <h4>Common pitfall</h4><p id="uni-caution"></p>
+        <div class="uni-actions">
+          <button type="button" class="plain-button" id="uni-again">Review again</button>
+          <button type="button" class="plain-button" id="uni-got">Got it</button>
+        </div>
+      </div>
+    </div>
+    <div id="uni-complete" hidden>
+      <p id="uni-summary"></p><ul id="uni-marked"></ul>
+      <div class="uni-actions">
+        <button type="button" class="plain-button" id="uni-retry">Retry marked topics</button>
+        <button type="button" class="plain-button" id="uni-return">Return to reading</button>
+      </div>
+    </div>
+  </dialog>
   <dialog id="model-kit" aria-labelledby="kit-title" lang="en" dir="ltr">
     <div class="dialog-top"><h2 id="kit-title">Model kit</h2><button id="kit-close" class="plain-button" type="button">Close</button></div>
     <div class="kit-layout">
@@ -520,7 +552,13 @@ dialog::backdrop { background:color-mix(in srgb,var(--ink) 40%,transparent); }
         </div>
         <div class="kit-tools"><label>Finish <select class="compact-select" id="kit-finish"><option value="satin">Satin</option><option value="enamel">Enamel</option><option value="ink">Ink</option></select></label>
           <label><input type="checkbox" id="kit-labels"> Atom labels</label><button type="button" id="kit-reset" class="plain-button">Reset view</button></div>
-        <p id="kit-hint">Drag or focus the model and use the arrow keys to rotate. Home resets the view.</p>
+        <div class="kit-inspector">
+          <label for="kit-atom">Inspect atom</label>
+          <select class="compact-select" id="kit-atom" aria-describedby="kit-hint"></select>
+          <p id="kit-detail" role="status"></p>
+          <div id="kit-neighbours" role="group" aria-label="Follow a bond"></div>
+        </div>
+        <p id="kit-hint">Tap an atom to inspect it. Drag or use the arrow keys to rotate. Home resets the view.</p>
       </div>
       <div class="kit-study">
         <div aria-live="polite"><p id="kit-formula"></p><h3 id="kit-name"></h3><p id="kit-note"></p></div>
@@ -542,10 +580,16 @@ dialog::backdrop { background:color-mix(in srgb,var(--ink) 40%,transparent); }
     <p class="help-intro">New here? Take a short tour, or look up a task. Reading the guide won’t change your molecules or plates.</p>
     <div class="help-actions"><button type="button" class="plain-button" id="help-start">Start first-time tutorial</button><button type="button" class="plain-button" id="help-index">Browse the wiki</button></div>
     <section id="help-lesson" hidden><p id="help-progress"></p><h3 id="help-step" tabindex="-1"></h3><p id="help-instruction"></p><small id="help-version"></small><div class="help-actions"><button type="button" class="plain-button" id="help-prev">Previous</button><button type="button" class="plain-button" id="help-next">Next</button></div></section>
-    <section id="help-wiki" hidden><label for="help-topic">Find a task</label><select id="help-topic"></select><article><h3 id="help-article"></h3><small id="help-since"></small><div id="help-body"></div><button type="button" class="plain-button" id="help-walk">Walk through this topic</button></article></section>
+    <section id="help-wiki" hidden>
+      <label for="help-query">Search the guide</label>
+      <div class="help-search"><input type="search" id="help-query" placeholder="Task, keyword or version" aria-describedby="help-count"><button type="button" class="plain-button" id="help-clear">Clear search</button></div>
+      <p id="help-count" role="status"></p>
+      <label for="help-topic">Find a task</label><select id="help-topic"></select>
+      <article id="help-result"><h3 id="help-article"></h3><small id="help-since"></small><div id="help-body"></div><button type="button" class="plain-button" id="help-walk">Walk through this topic</button></article>
+    </section>
     <button type="button" class="plain-button" id="help-scope">How this lab works: scope and limits</button>
   </dialog>
-  <footer class="footer"><span>Orgchem Visualizer v3.10.0 · <span data-i18n="shell.footer">An open molecular workspace</span></span><span><span data-i18n="shell.rendering">Rendering with</span> <a href="https://3dmol.csb.pitt.edu/doc/" target="_blank" rel="noopener noreferrer">3Dmol.js</a> · <span data-i18n="shell.privacyFooter">Formula search stays local · RDKit structures use this server</span></span></footer>
+  <footer class="footer"><span>Orgchem Visualizer v3.11.0 · <span data-i18n="shell.footer">An open molecular workspace</span></span><span><span data-i18n="shell.rendering">Rendering with</span> <a href="https://3dmol.csb.pitt.edu/doc/" target="_blank" rel="noopener noreferrer">3Dmol.js</a> · <span data-i18n="shell.privacyFooter">Formula search stays local · RDKit structures use this server</span></span></footer>
   <dialog id="import-dialog" aria-labelledby="import-title"><div class="dialog-top"><h2 id="import-title">Bring a structure in</h2><button class="plain-button" id="close-import" type="button" aria-label="Close import">✕</button></div><p class="dialog-description">Paste SMILES, MOL/SDF V2000, or Orgchem Visualizer JSON, or choose a file. Connectivity and bond orders are preserved; coordinates are regenerated. Toolkit imports support up to 64 records; the legacy neutral importer supports 500. Files must fit the 1 MB input budget. The RDKit server preserves supported stereo, charge, radical and isotope annotations. Unsupported features are explained rather than silently removed.</p><div class="dialog-row"><label for="import-format">Format</label><select id="import-format" class="compact-select"><option value="auto">Auto-detect</option><option value="smiles">SMILES / .smi</option><option value="mol">MOL V2000</option><option value="sdf">SDF V2000</option><option value="json">Orgchem Visualizer JSON</option><option value="formula">Molecular formula</option><option value="name" data-i18n="shell.name">Compound name</option></select><input type="file" id="file-input" accept=".mol,.sdf,.json,.smi,.smiles,.txt" aria-label="Choose a molecular structure file"></div><label for="import-text" hidden>Structure text</label><textarea id="import-text" class="structure-text" spellcheck="false" placeholder="CCC#C&#10;or paste a MOL/SDF/JSON record here"></textarea><p id="import-progress" class="dialog-description" role="status" hidden></p><p id="import-error" class="dialog-error" role="alert" hidden></p><div class="dialog-actions"><span class="input-note">Files can also be dropped onto the molecule viewer.</span><button class="action-button" id="apply-import" type="button">Open structure(s)</button></div></dialog>
   <dialog id="export-dialog" aria-labelledby="export-title"><div class="dialog-top"><h2 id="export-title">Your structure data</h2><button class="plain-button" id="close-export" type="button" aria-label="Close export">✕</button></div><p class="dialog-description" id="export-description"></p><label for="export-text" hidden>Exported structure text</label><textarea id="export-text" class="structure-text" readonly spellcheck="false"></textarea><div class="dialog-actions"><span class="input-note" id="export-feedback" role="status">Select this text to copy it manually if clipboard access is unavailable.</span><button class="action-button" id="copy-export" type="button">Copy text</button></div></dialog>
 </div>

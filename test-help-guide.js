@@ -212,6 +212,66 @@ async function checkDOM() {
     }
     assert.equal(prints,2);assert.equal(downloads,2);
     console.log('PASS v3.10.0 wiki and tutorial: 11 study models, custom input, SVG, print, texture and unchanged desk and rack');
+    const session=el('uni-session');
+    session.showModal=()=>{session.open=true;};
+    session.close=()=>{session.open=false;session.dispatchEvent(new w.Event('close'));};
+    const search=text=>change('help-query',text,'input');
+    const stored=JSON.stringify(w.localStorage);
+    for (const surface of ['wiki','walkthrough']) {
+      const openTask=(id,term,since='v3.11.0')=>{
+        click('help-index');search(term);change('help-topic',id);
+        assert.equal(el('help-topic').value,id);
+        if(surface==='walkthrough')click('help-walk');
+        const version=el(surface==='wiki'?'help-since':'help-version');
+        assert(!version.closest('section').hidden);assert.equal(version.textContent,since);
+        assert.deepEqual(chemState(),prior);
+      };
+      openTask('help','first-time tour','v3.7.0');
+      assert.match(el(surface==='wiki'?'help-body':'help-instruction').textContent,/v3\.11\.0/);
+      click('help-index');search('IR');
+      assert.deepEqual([...el('help-topic').options].map(o=>o.value),['practice-round','university-reference']);
+      search('nmr');assert.equal(el('help-topic').value,'university-reference');
+      search('BROMOETHANE');
+      assert.equal(el('help-topic').value,'bromoethane-fork');
+      assert.equal(el('help-body').querySelector('a').download,'bromoethane-fork.orgchem.json');
+      click('help-walk');assert.equal(el('help-version').textContent,'v3.9.0');click('help-next');
+      assert.equal(el('help-query').value,'BROMOETHANE');assert.equal(el('help-topic').value,'bromoethane-fork');
+      search('no-such-subject-here');assert(el('help-topic').disabled && el('help-result').hidden);
+      assert(!el('help-body').querySelector('a'));assert.match(el('help-count').textContent,/No matching/);
+      search('v3.11.0');assert.equal(el('help-since').textContent,'v3.11.0');
+      click('help-clear');assert.equal(el('help-topic').options.length,topics.length);
+      openTask('inspect-kit','inspect atom');dialog.close();click('kit-open');
+      change('kit-example','CCO');change('kit-atom','2');
+      assert.match(el('kit-detail').textContent,/Oxygen · 2 bonded atoms · Bond order sum: 2/);
+      assert.equal(model.querySelectorAll('[stroke-dasharray="5 4"]').length,4);
+      assert.deepEqual([...el('kit-neighbours').children].map(b=>b.textContent),['C1 · single','H9 · single']);
+      key('ArrowLeft');change('kit-finish','satin');click('kit-reset');assert.equal(el('kit-atom').value,'2');
+      el('kit-neighbours').lastChild.click();assert.match(el('kit-detail').textContent,/H9 · Hydrogen · 1 bonded atom/);
+      change('kit-example','COC');assert.equal(el('kit-atom').value,'');change('kit-atom','0');
+      assert.match(el('kit-detail').textContent,/no O–H bond/);
+      change('kit-example','C#C');change('kit-atom','0');assert.match(el('kit-detail').textContent,/2 bonded atoms · Bond order sum: 4/);
+      assert.match(el('kit-neighbours').textContent,/C2 · triple/);
+      change('kit-atom','');assert(!el('kit-neighbours').children.length);click('kit-close');click('about-button');
+      openTask('practice-round','retry marked');dialog.close();
+      change('uni-query','IR','input');const reading=el('uni-topic').options[1].value;
+      change('uni-topic',reading);el('uni-solution').open=true;click('uni-practice');
+      assert(session.open);assert.equal(el('uni-prompt').textContent,el('uni-question').textContent);
+      const first=el('uni-card-title').textContent;assert.match(el('uni-progress').textContent,/1 of 2/);
+      assert(el('uni-feedback').hidden);el('uni-draft').value='Temporary answer';click('uni-reveal');
+      assert.equal(el('uni-worked').textContent,el('uni-answer').textContent);
+      assert.equal(el('uni-draft').value,'Temporary answer');click('uni-again');
+      assert.equal(el('uni-draft').value,'');assert(el('uni-feedback').hidden);
+      assert.notEqual(el('uni-card-title').textContent,first);click('uni-reveal');click('uni-got');
+      assert.equal(el('uni-marked').textContent,first);click('uni-retry');
+      assert.equal(el('uni-card-title').textContent,first);assert.match(el('uni-progress').textContent,/1 of 1/);
+      click('uni-reveal');click('uni-got');assert(el('uni-retry').hidden);click('uni-return');
+      assert(!session.open && el('uni-solution').open);assert.equal(el('uni-query').value,'IR');assert.equal(el('uni-topic').value,reading);
+      change('uni-query','not-a-matching-topic','input');assert(el('uni-practice').disabled);click('uni-clear');
+      assert.equal(el('uni-topic').options.length,library.length);click('uni-practice');el('uni-draft').value='Discard me';click('uni-end');
+      assert.equal(el('uni-draft').value,'');assert.deepEqual(chemState(),prior);assert.equal(JSON.stringify(w.localStorage),stored);
+      click('about-button');click('help-start');assert.equal(el('help-query').value,'');
+    }
+    console.log('PASS v3.11.0 guide search, atom inspection and filtered practice via both help surfaces without saving progress');
     click('help-index');click('help-scope'); assert(!dialog.open && el('coverage').open);
     console.log('PASS first visit, resume, replay, wiki, topic walkthroughs, native example downloads, workspace preservation and scope');
   } finally {dom.window.close();}

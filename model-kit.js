@@ -32,7 +32,58 @@
     C:['Carbon','#42546c'], H:['Hydrogen','#e9eef6'], O:['Oxygen','#df4438'], N:['Nitrogen','#356dd6'],
     F:['Fluorine','#78ceac'], Cl:['Chlorine','#199667'], Br:['Bromine','#ab532d'], I:['Iodine','#9250b6']
   };
-  let geometry, opening, pitch, yaw, drag, frame;
+  let geometry, opening, pitch, yaw, drag, frame, description;
+  const inspector = el('atom');
+  const atomName = i => geometry.atoms[i].e + (i+1);
+  const orders = ['', 'single', 'double', 'triple'];
+  let selected = null;
+  const neighbours = new Map();
+
+  function observation(element) {
+    const has = (symbol,order) => [...neighbours].some(([i,n])=>geometry.atoms[i].e===symbol && n===order);
+    if (element==='O') {
+      if (has('C',2)) return 'This is the oxygen of a carbonyl group (C=O).';
+      if (has('H',1)) return 'This oxygen has an O–H bond. Follow it to the hydrogen.';
+      if ([...neighbours.keys()].filter(i=>geometry.atoms[i].e==='C').length===2)
+        return 'Two carbons share this oxygen. There is no O–H bond here.';
+    }
+    if (element==='C' && has('O',2)) return 'This is the carbon of a carbonyl group (C=O).';
+    if (element==='H' && has('O',1)) return 'This hydrogen is bonded to oxygen, not carbon.';
+    return '';
+  }
+
+  // Index atoms in the source geometry, never their depth-sorted screen order.
+  function inspect(i, resetView=false) {
+    selected = i;
+    inspector.value = i===null ? '' : String(i);
+    neighbours.clear();
+    const links = el('neighbours');
+    links.replaceChildren();
+    if (i!==null) {
+      for (const {a,b,order} of geometry.bonds) {
+        if (i===a || i===b) neighbours.set(i===a ? b : a,order);
+      }
+    }
+    const bonds = [];
+    for (const [other,order] of neighbours) {
+      const label = `${atomName(other)} · ${orders[order]}`;
+      bonds.push(label);
+      const button = document.createElement('button');
+      button.className='plain-button'; button.type='button'; button.textContent=label;
+      button.setAttribute('aria-label',`Follow ${orders[order]} bond to ${atomName(other)}`);
+      button.addEventListener('click',()=>{inspect(other);inspector.focus({preventScroll:true});});
+      links.append(button);
+    }
+    let detail='';
+    if (i!==null) {
+      const element=geometry.atoms[i].e, sum=[...neighbours.values()].reduce((a,b)=>a+b,0);
+      detail=`${atomName(i)} · ${palette[element][0]} · ${neighbours.size} bonded ${neighbours.size===1?'atom':'atoms'} · Bond order sum: ${sum}. ${observation(element)}`.trim();
+    }
+    el('detail').textContent = detail;
+    svg.setAttribute('aria-label',i===null ? description : `${description} ${detail} ${bonds.join('; ')}.`);
+    if (resetView) reset(); else render();
+  }
+  inspector.addEventListener('change',()=>inspect(inspector.value==='' ? null : Number(inspector.value)));
   function node(tag, attrs, text) {
     const item = document.createElementNS(ns, tag);
     for (const [key,value] of Object.entries(attrs)) item.setAttribute(key, value);
@@ -72,9 +123,9 @@
     return MoleculeGeometry.layout3D(record);
   }
   const rad = Math.PI / 180;
-  function project({e,x,y,z}) {
+  function project({e,x,y,z},index) {
     const u = Math.cos(yaw)*x + Math.sin(yaw)*z, w = Math.cos(yaw)*z - Math.sin(yaw)*x;
-    return {e,x:u,y:-Math.cos(pitch)*y + Math.sin(pitch)*w,z:Math.sin(pitch)*y + Math.cos(pitch)*w,
+    return {index,e,x:u,y:-Math.cos(pitch)*y + Math.sin(pitch)*w,z:Math.sin(pitch)*y + Math.cos(pitch)*w,
       r:e === 'H' ? .265 : ['Br','Cl','I'].includes(e) ? .52 : .415};
   }
   function gradient(id, type, attrs, stops) {
@@ -118,21 +169,29 @@
         }
         scene.append(rod);
       }
-      const atom = node('g',{transform:`translate(${p.x} ${p.y})`,'data-element':p.e});
+      const atom = node('g',{transform:`translate(${p.x} ${p.y})`,'data-element':p.e,'data-atom':p.index});
       atom.append(node('circle',{r:p.r,fill:palette[p.e][1],stroke:'#243954','stroke-width':ink?2.6:.85}));
       if (!ink) atom.append(node('circle',{r:p.r,fill:'url(#kit-light)'}));
       if (gloss) atom.append(node('ellipse',{cx:-p.r*.29,cy:-p.r*.59,rx:p.r*.26,ry:p.r*.105,transform:'rotate(-23)',fill:'#fff',opacity:'.72'}));
-      if (el('labels').checked) atom.append(node('text',{y:p.r*.27,'text-anchor':'middle','font-family':'sans-serif',
-        'font-size':p.r*.78,'font-weight':'bold',fill:['H','F'].includes(p.e)?'#132338':'white',stroke:['H','F'].includes(p.e)?'white':'#142030','stroke-width':1.8,'paint-order':'stroke'},p.e));
+      const focus = p.index===selected, linked = neighbours.has(p.index);
+      if (focus || linked) {
+        const ring = {r:p.r+3,fill:'none','stroke-dasharray':focus?'none':'5 4'};
+        atom.append(node('circle',{...ring,stroke:'white','stroke-width':5}),
+          node('circle',{...ring,stroke:'#086059','stroke-width':3}));
+      }
+      const label = focus || linked ? atomName(p.index) : el('labels').checked ? p.e : '';
+      if (label) atom.append(node('text',{y:p.r*.24,'text-anchor':'middle','font-family':'sans-serif',
+        'font-size':p.r*Math.min(.78,2.1/label.length),'font-weight':'bold',fill:['H','F'].includes(p.e)?'#132338':'white',stroke:['H','F'].includes(p.e)?'white':'#142030','stroke-width':1.8,'paint-order':'stroke'},label));
       scene.append(atom);
     }
     svg.replaceChildren(defs,scene);
   }
   function reset() {
-    const [x,y] = opening;
-    pitch=x*rad; yaw=y*rad; render();
+    pitch=opening[0]*rad; yaw=opening[1]*rad;
+    render();
   }
   function show(record, lesson) {
+    drag=null;
     geometry = shape(record);
     // Keep all atom labels and the short bonds to rear hydrogens visible at reset.
     const poses = {'C(C)O':[15,-30], CC:[25,-40], 'C(C)N':[5,-15], 'C(C)(O)=O':[-10,30]};
@@ -151,8 +210,10 @@
     el('question').textContent = lesson?.[3] || 'How many pairs of atoms share a multiple bond?';
     el('answer').textContent = lesson?.[4] || `${multiple}. Count each double or triple bond once, even though it is drawn with two or three rods.`;
     el('solution').open=false; el('error').textContent='';
-    svg.setAttribute('aria-label',`${name}, ${record.formula}. Illustrative model. Connectivity in SMILES: ${record.notation}.`);
-    reset();
+    description=`${name}, ${record.formula}. Illustrative model. Connectivity in SMILES: ${record.notation}.`;
+    inspector.replaceChildren(new Option('Whole model',''), ...geometry.atoms.map(({e},i)=>
+      new Option(`${atomName(i)} · ${palette[e][0]}`,String(i))));
+    inspect(null,true);
   }
   lessons.forEach(([code,name])=>picker.add(new Option(name,code)));
   function study() {
@@ -200,14 +261,28 @@
   });
   svg.addEventListener('pointerdown',e=>{
     if (drag || e.button!==0) return;
-    svg.setPointerCapture(e.pointerId); drag=e;
+    const atom = e.target.closest('[data-atom]');
+    drag={id:e.pointerId, atom:atom ? Number(atom.dataset.atom) : null,
+      x:e.clientX,y:e.clientY, yaw,pitch, moved:false};
+    svg.setPointerCapture(e.pointerId);
   });
   svg.addEventListener('pointermove',e=>{
-    if (drag?.pointerId!==e.pointerId) return;
-    yaw+=(e.clientX-drag.clientX)*.012; pitch+=(e.clientY-drag.clientY)*.012; drag=e;
+    if (drag?.id!==e.pointerId) return;
+    const dx=e.clientX-drag.x, dy=e.clientY-drag.y;
+    if (!drag.moved && Math.hypot(dx,dy)<5) return;
+    drag.moved=true;
+    yaw=drag.yaw+dx*.012; pitch=drag.pitch+dy*.012;
     if (!frame) frame=requestAnimationFrame(()=>{frame=null;render();});
   });
-  svg.addEventListener('lostpointercapture',()=>{drag=null;});
+  svg.addEventListener('pointerup',e=>{
+    if (drag?.id!==e.pointerId) return;
+    const {moved,atom}=drag;
+    drag=null;
+    if (!moved) inspect(atom===selected ? null : atom);
+  });
+  for (const event of ['pointercancel','lostpointercapture']) {
+    svg.addEventListener(event,e=>{if (drag?.id===e.pointerId) drag=null;});
+  }
   el('print').addEventListener('click',()=>window.print());
   el('download').addEventListener('click',()=>{
     const copy=svg.cloneNode(true);

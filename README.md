@@ -89,6 +89,14 @@ Methods, energy units, relative energies, convergence, seed and warnings remain 
 
 **Together** lays out selected structures in a shared 3D scene. Scene placement does not add bonds or model molecular interactions. Starting conformers can be generated for a comparison that lacks 3D coordinates. Use the ensemble controls for broader conformational sampling.
 
+## Follow a bond and practise a topic (v3.11.0)
+
+- **Model workspace → Model kit → Inspect atom:** tap the oxygen in **Ethanol**, or select it by number. A solid ring identifies the atom; dashed rings identify its neighbours. Follow the single bond to the hydrogen, then compare **Methoxymethane**. The oxygen there bonds to two carbons instead. Try **Ethyne** to compare neighbour count with bond order sum. The numbers are local to that drawing, not chemical locants. **Download SVG** and **Print study sheet** include the inspection marks. Select **Whole model** first to omit them.
+- **Model workspace → University organic chemistry:** search `IR` and choose **Practise these topics**. Starting at your selected topic, the round covers each match once. Try the question, optionally write down your reasoning and choose **Reveal reasoning**. Use **Review again** or **Got it** to move on. **Retry marked topics** repeats only questions you marked. Notes clear as you advance or end practice; nothing is graded or saved. **Clear filters** restores the complete list.
+- **Tutorial & wiki → Browse the wiki:** use **Search the guide** to find a task by words in its title or instructions, or try `v3.11.0` for new and revised topics. Finish a walkthrough to return to the filtered list.
+
+These tools work without a chemistry service or WebGL once loaded. Using them does not edit a workspace or add practice data to a saved file.
+
 ## Model kit and study sheets (v3.10.0)
 
 Choose **Model workspace → Model kit**. Start with **Ethanol**, switch **Finish** to **Enamel** and turn on **Atom labels**. Drag or focus the drawing and use the arrow keys; **Home** or **Reset view** returns to the opening angle. Find the O–H bond, then look for it in **Methoxymethane**. Each of the 11 examples has a question and **Show reasoning**.
