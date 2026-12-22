@@ -183,9 +183,9 @@
     },
     {
       id: 'electron-views', title: 'Distinguish electron illustrations from data', since: original,
-      tour: 'In the 2D model workspace enter benzene and switch between the two Kekulé views. Notice which bonds change on paper and which atoms stay connected.',
+      tour: 'In the 2D model workspace enter benzene and switch between the two Kekulé views. Notice which bonds change on paper and which atoms stay connected. In v3.10.0, try π clouds in the 3D viewer to see the more prominent shading.',
       body: [
-        'In the 3D viewer, π clouds illustrate supported multiple bonds and Lone pairs adds symbolic electron pairs where the model supports them. Neither option calculates an electron density.',
+        'In the 3D viewer, π clouds illustrate supported multiple bonds and Lone pairs adds symbolic electron pairs where the model supports them. In v3.10.0 the clouds are more opaque for visibility. Neither option calculates an electron density.',
         'Since v3.3.0 unsubstituted benzene has dedicated views on the 2D model desk and in the starting frame of Reagents. Switch between the two Kekulé contributors, count the six π electrons, then view the delocalised cloud. The contributors depict one molecule, not two structures rapidly swapping bonds.'
       ]
     },

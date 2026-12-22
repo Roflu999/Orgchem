@@ -924,7 +924,7 @@ dialog::backdrop { background:color-mix(in srgb,var(--ink) 40%,transparent); }
       for(const {iso,geometry} of models){
         if(state.clouds){
           const cloud=MoleculeOrbitals.clouds(iso,geometry);rings+=cloud.aromaticRings;multiple+=cloud.multipleBonds;
-          cloud.meshes.forEach(mesh=>state.electronShapes.push(v.addCustom({vertexArr:mesh.vertices,normalArr:mesh.normals,faceArr:mesh.faces,color:color('--cloud'),opacity:.58,side:2,wireframe:false})));
+          cloud.meshes.forEach(mesh=>state.electronShapes.push(v.addCustom({vertexArr:mesh.vertices,normalArr:mesh.normals,faceArr:mesh.faces,color:color('--cloud'),opacity:.85,side:2,wireframe:false})));
         }
         if(state.lonePairs)MoleculeOrbitals.lonePairs(iso,geometry).forEach(pair=>{
           pairs++;pair.dots.forEach(p=>state.electronShapes.push(v.addSphere({center:p,radius:.048,color:color('--pair'),opacity:1})));
