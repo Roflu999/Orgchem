@@ -21,6 +21,17 @@ for(const [id,expected] of [['4',[['1','4','2','reflux']]],['5',[['1','3','2','d
 }
 const fork=history.routeFork(workedRack,'5','4');
 assert.deepEqual([fork.shared.id,fork.left.fork.product.id,fork.right.fork.product.id],['1','3','4']);
+const bromoName = 'bromoethane-fork.orgchem.json';
+const bromoText = fs.readFileSync(path.join(__dirname,bromoName),'utf8');
+const bromo = F.parse(bromoText), bromoRack=new Map(bromo.bench.plates.map(p=>[p.id,p]));
+assert.equal(JSON.parse(bromoText).version,2);
+for(const [id,reagent,medium,pathway,smiles] of [['3','2','water','hydroxide-sn2','CCO'],['5','4','ethanol','haloalkane-elimination','C=C']]) {
+  const {steps,missingEarlier}=history.traceRoute(bromoRack,id);
+  assert(!missingEarlier);assert.equal(steps.length,1);
+  const s=steps[0];
+  assert.deepEqual([s.substrate.id,s.substrate.smiles,s.reagent.id,s.reagent.stockId,s.reagent.medium,s.history.condition,s.history.pathway,s.product.smiles],
+    ['1','CCBr',reagent,'hydroxide',medium,'heat',pathway,smiles]);
+}
 const decoded = F.parse(F.serialize(state));
 assert.equal(decoded.format,'orgchem-workspace');assert.equal(decoded.version,2);
 assert.deepEqual(decoded.view,state.view);assert.deepEqual(decoded.rows,state.rows);assert.deepEqual(decoded.bench,bench);
@@ -187,7 +198,58 @@ async function deskChecks(){
     assert.match(routes.textContent,/Shared starting plate: P1/);
     assert.deepEqual(Array.from(routes.querySelectorAll('figcaption strong'),n=>n.textContent),['P5 · '+workedRack.get('5').label,'P4 · '+workedRack.get('4').label]);
     assert.equal(routes.querySelectorAll('img[src^="data:image/svg+xml"]').length,2,'Both acid endpoints draw in 2D offline');
-    assert.deepEqual(rack(),worked.bench);click('plate-files');click('desk-undo');
+    assert.match(routes.querySelector('.plate-comparison-explanation').textContent,/Distillation removes ethanal/);
+    assert.deepEqual(rack(),worked.bench);
+    for(const [condition,product,expected] of [['reflux','C(C)(O)=O',true],['distil','CC(=O)O',false],['reflux','CCO',false]]) {
+      const bench=JSON.parse(workedText).bench;
+      const direct=bench.plates.find(p=>p.id==='4');
+      direct.history.condition=condition;direct.smiles=product;
+      (await w.ReactionPlates.prepare(bench))();
+      const panel=el('plate-rack').querySelector('[data-plate="5"] .plate-forks');await disclose(panel);
+      assert.equal(!!panel.querySelector('.plate-comparison-explanation'),expected);
+    }
+    (await w.ReactionPlates.prepare(worked.bench))();click('plate-files');
+    choose(new w.File([bromoText],bromoName));await tick();
+    assert.deepEqual(current(),{view:bromo.view,rows:bromo.rows});assert.deepEqual(rack(),bromo.bench);
+    click('show-reagents');
+    const parse=w.ReactionInput.parse;
+    w.ReactionInput.parse=async()=>{throw Error('Disconnected after loading the rack');};
+    for(const [id,other] of [['3','5'],['5','3']]) {
+      const card=el('plate-rack').querySelector(`[data-plate="${id}"]`), trace=card.querySelector('.plate-route');
+      await disclose(trace);assert.equal(trace.querySelectorAll('.plate-route-steps > li').length,1);
+      assert.match(trace.textContent,/P1 · bromoethane/);
+      const compare=card.querySelector(`[aria-controls="plate-comparison-${id}"]`);
+      compare.click();await tick();
+      assert.equal(el('plate-comparison-'+id).querySelectorAll('img').length,2,'Both loaded drawings stay available after disconnect');
+      compare.click();
+      const cmp=card.querySelector('.plate-forks');await disclose(cmp);
+      assert.equal(cmp.querySelector('select').value,other);assert.match(cmp.textContent,/Shared starting plate: P1 · bromoethane/);
+      assert.equal(cmp.querySelectorAll('img[src^="data:image/svg+xml"]').length,2);
+      const captions=[...cmp.querySelectorAll('figcaption')];
+      for(const [i,pid] of [id,other].entries()) {
+        assert.equal(captions[i].querySelector('strong').textContent,`P${pid} · ${bromoRack.get(pid).label}`);
+        assert.match(captions[i].textContent,pid==='3'?/Water medium · Heat/:/Ethanol medium · Heat/);
+      }
+      const explanation=cmp.querySelector('.plate-comparison-explanation');assert(!explanation.open);
+      await disclose(explanation);assert.match(explanation.textContent,/hydroxide replaces Br with OH/);assert.match(explanation.textContent,/giving ethene/);
+    }
+    w.ReactionInput.parse=parse;
+    assert.deepEqual(rack(),bromo.bench);assert.deepEqual(current(),{view:bromo.view,rows:bromo.rows});
+    // A local export uses a different spelling; an inconsistent imported setup
+    // must not be explained as if it were the worked fork.
+    const local=w.ModelInput.preview('CCBr').notation;
+    const rebuilt=JSON.parse(bromoText.replaceAll('"CCBr"',JSON.stringify(local))).bench;
+    for(const [medium,product,expected] of [['ethanol','C=C',true],['water','C=C',false],['ethanol','CC',false]]) {
+      const reagent=rebuilt.plates[3],endpoint=rebuilt.plates[4];
+      reagent.medium=endpoint.history.parents[1].medium=medium;endpoint.smiles=product;
+      (await w.ReactionPlates.prepare(rebuilt))();
+      const panel=el('plate-rack').querySelector('.plate-forks');await disclose(panel);
+      assert.equal(!!panel.querySelector('.plate-comparison-explanation'),expected);
+    }
+    (await w.ReactionPlates.prepare(bromo.bench))();
+    click('plate-files');click('desk-undo');assert.deepEqual(rack(),worked.bench);assert.deepEqual(current(),{view:worked.view,rows:worked.rows});
+    console.log('PASS bromoethane fork opens offline, compares both ways without edits, and undoes to the prior populated workspace');
+    click('desk-undo');
     assert.deepEqual(current(),original);assert.deepEqual(rack(),history.empty());
     console.log('PASS shipped ethanol workspace opens, traces and compares two routes in offline 2D');
     await startRead()();assert.deepEqual(current(),restore);assert(el('desk-all').indeterminate);

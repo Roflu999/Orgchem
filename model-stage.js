@@ -5,6 +5,14 @@
   const layoutCache = new WeakMap();
   const gap = 1.5, atomMargin = 0.55; // Angstroms, not fractions of a model's size.
 
+  // Keep even the largest ordinary sphere inside the packing margin and
+  // smaller than the selected-site marker. These never change coordinates.
+  function radii(style) {
+    if (style==='fine') return {stick:.065,atom:.26,hydrogen:.15,scale:.17};
+    if (style==='bold') return {stick:.145,atom:.46,hydrogen:.27,scale:.30};
+    return {stick:.11,atom:.36,hydrogen:.2,scale:.24};
+  }
+
   function bounds(points) {
     const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
     for (const p of points) for (let k = 0; k < p.length; k++) {
@@ -213,7 +221,7 @@
         if (hidden) { frame.prepend(pane); pane.style.cssText = css; }
       }
     }
-    let colors = {}, accent;
+    let benzeneMode;
     function fit3D(atoms = models.flat()) {
       if (!atoms.length) return;
       const q = viewer.getView().slice(4,8), points = atoms.map(a => rotate(xyz(a),q));
@@ -226,9 +234,16 @@
       viewer.setSlab(-slab,slab);
       viewer.setView([...center.map(x => -x),viewer.CAMERA_Z-distance,...q,0,0]);
     }
-    function styleAndFrame() {
-      const stick = {radius:.11, colorscheme:colors}, normal = {stick,sphere:{radius:.36,colorscheme:colors}};
-      const hydrogen = {stick,sphere:{radius:.2,colorscheme:colors}}, marked = {stick,sphere:{radius:.53,color:accent}};
+    function styleAndFrame(fit=true) {
+      const theme = win.getComputedStyle(host), colors = {};
+      for (const atoms of models) for (const a of atoms) if (!(a.elem in colors)) {
+        const token = theme.getPropertyValue('--atom-'+a.elem).trim();
+        colors[a.elem] = token || win.$3Dmol.elementColors.defaultColors[a.elem];
+      }
+      const accent=theme.getPropertyValue('--accent-ink').trim()||'#657981';
+      const size=radii(doc.documentElement?.dataset.modelStyle);
+      const stick = {radius:size.stick, colorscheme:colors}, normal = {stick,sphere:{radius:size.atom,colorscheme:colors}};
+      const hydrogen = {stick,sphere:{radius:size.hydrogen,colorscheme:colors}}, marked = {stick,sphere:{radius:.53,color:accent}};
       const i = entries.length===1 ? entries[0].focusAtom : null;
       if (Number.isInteger(i) && models[0]?.[i]) {
         const indices = [i,...models[0][i].bonds];
@@ -236,11 +251,11 @@
         viewer.setStyle({model:0,index:indices},normal);
         viewer.setStyle({model:0,index:indices,elem:'H'},hydrogen);
         viewer.setStyle({model:0,index:i},marked);
-        fit3D(indices.map(j=>models[0][j]));
+        if (fit) fit3D(indices.map(j=>models[0][j]));
       } else {
         viewer.setStyle({},normal); viewer.setStyle({elem:'H'},hydrogen);
         entries.forEach(({mark},model)=>{if(mark)viewer.setStyle({model,index:mark.atom},marked);});
-        fit3D();
+        if (fit) fit3D();
       }
       viewer.render();
     }
@@ -262,15 +277,7 @@
         viewer.resize();
         models = entries.length ? pack(entries,w/h,viewer.getView().slice(4,8)) : [];
         viewer.removeAllModels();
-        const theme = win.getComputedStyle(host); colors = {};
-        for (const atoms of models) {
-          for (const a of atoms) if (!(a.elem in colors)) {
-            const token = theme.getPropertyValue('--atom-'+a.elem).trim();
-            colors[a.elem] = token || win.$3Dmol.elementColors.defaultColors[a.elem];
-          }
-          viewer.addModel().addAtoms(atoms);
-        }
-        accent=theme.getPropertyValue('--accent-ink').trim()||'#657981';
+        for (const atoms of models) viewer.addModel().addAtoms(atoms);
         styleAndFrame();
       }
       dirty = false;
@@ -300,26 +307,44 @@
       pane.style.display = mode==='3d' ? 'block' : 'none';
       grid.style.display = mode==='2d' ? 'grid' : 'none';
     }
+    function paint2D(rows, benzeneMode) {
+      const theme = win.getComputedStyle(host), ink = theme.getPropertyValue('--ink').trim() || theme.color || '#172b3a';
+      const accent=theme.getPropertyValue('--accent-ink').trim()||ink;
+      const images = rows.map(({record,id,mark,focusAtom}) => {
+        const benzene=benzeneMode&&root.BenzeneView?.matches(record);
+        const detail = Number.isInteger(focusAtom) && record.atoms[focusAtom] ? localDrawing(record,focusAtom,ink,accent) : null;
+        const svg = detail ? detail.svg : mark ? (root.ModelComparisons.mirrorDrawing(mark,ink,accent)||schematic(record,ink,mark,accent)) : benzene ? root.BenzeneView.svg(benzeneMode,ink) : record.schema==='bond-atlas/3' ? root.MoleculeRecords.themedSVG(record.depictions?.skeletal,ink) : schematic(record,ink);
+        const img = doc.createElement('img');
+        if(benzene)root.AtlasI18n.bindAttr(img,'alt','benz.depiction',()=>({mode:root.AtlasI18n.t('benz.'+benzeneMode)}));
+        else img.alt=detail?.alt || record.name || record.formula || String(id);
+        img.style.cssText='width:100%;height:100%;min-width:0;min-height:0;object-fit:scale-down;';
+        img.src=root.MoleculeRecords.imageURL(svg);
+        if(!mark)return img;
+        const tile=doc.createElement('figure'),caption=doc.createElement('figcaption');
+        tile.className='comparison-tile';caption.dir='auto';root.AtlasI18n.bindText(caption,'compare.row',()=>({n:id,detail:root.AtlasI18n.t('compare.'+mark.side)}));
+        tile.append(img,caption);return tile;
+      });
+      grid.replaceChildren(...images);
+    }
+    // Recolour in place: reloading a scene would discard zoom, pan and focus.
+    function restyle(changes) {
+      if (destroyed || !entries.length) return;
+      if (mode==='2d' && Array.isArray(changes) && changes.every(c=>c.attributeName==='data-model-style')) return;
+      try {
+        if (mode==='2d') paint2D(entries,benzeneMode);
+        else if (frame.clientWidth && frame.clientHeight && models.length) styleAndFrame(false);
+        else dirty=true;
+      } catch (error) { report(error); }
+    }
+    const appearance = win.MutationObserver && new win.MutationObserver(restyle);
+    appearance?.observe(doc.documentElement,{attributes:true,attributeFilter:['data-theme','data-contrast','data-model-style']});
+    const scheme = win.matchMedia?.('(prefers-color-scheme: dark)');
+    scheme?.addEventListener('change',restyle);
     return {
-      draw2D(rows, benzeneMode) {
+      draw2D(rows, nextBenzeneMode) {
         if (destroyed) return;
-        const theme = win.getComputedStyle(host), ink = theme.getPropertyValue('--ink').trim() || theme.color || '#172b3a';
-        const accent=theme.getPropertyValue('--accent-ink').trim()||ink;
-        const images = rows.map(({record,id,mark,focusAtom}) => {
-          const benzene=benzeneMode&&root.BenzeneView?.matches(record);
-          const detail = Number.isInteger(focusAtom) && record.atoms[focusAtom] ? localDrawing(record,focusAtom,ink,accent) : null;
-          const svg = detail ? detail.svg : mark ? (root.ModelComparisons.mirrorDrawing(mark,ink,accent)||schematic(record,ink,mark,accent)) : benzene ? root.BenzeneView.svg(benzeneMode,ink) : record.schema==='bond-atlas/3' ? root.MoleculeRecords.themedSVG(record.depictions?.skeletal,ink) : schematic(record,ink);
-          const img = doc.createElement('img');
-          if(benzene)root.AtlasI18n.bindAttr(img,'alt','benz.depiction',()=>({mode:root.AtlasI18n.t('benz.'+benzeneMode)}));
-          else img.alt=detail?.alt || record.name || record.formula || String(id);
-          img.style.cssText='width:100%;height:100%;min-width:0;min-height:0;object-fit:scale-down;';
-          img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
-          if(!mark)return img;
-          const tile=doc.createElement('figure'),caption=doc.createElement('figcaption');
-          tile.className='comparison-tile';caption.dir='auto';root.AtlasI18n.bindText(caption,'compare.row',()=>({n:id,detail:root.AtlasI18n.t('compare.'+mark.side)}));
-          tile.append(img,caption);return tile;
-        });
-        grid.replaceChildren(...images); show('2d',rows);
+        benzeneMode=nextBenzeneMode;
+        paint2D(rows,benzeneMode); show('2d',rows);
       },
       draw3D(rows) {
         if (destroyed) return;
@@ -355,10 +380,11 @@
       },
       destroy() {
         if (destroyed) return;
+        appearance?.disconnect(); scheme?.removeEventListener('change',restyle);
         destroyed=true; observer?.disconnect(); win.removeEventListener('resize',resize);
         releaseViewer(); frame.remove(); grid.replaceChildren(); entries=[];
       }
     };
   }
-  root.ModelStage = {create};
+  root.ModelStage = {create,radii};
 })(typeof window==='undefined' ? globalThis : window);

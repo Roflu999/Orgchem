@@ -276,6 +276,7 @@ dialog::backdrop { background:color-mix(in srgb,var(--ink) 40%,transparent); }
 <link rel="stylesheet" href="atlas-fonts.css">
 <script src="atlas-locales.js"></script>
 <link rel="stylesheet" href="comparison.css">
+<link rel="stylesheet" href="studio.css">
 <script src="atlas-shell-locales.js"></script>
 <script src="comparison-locales.js"></script>
 <script src="atlas-i18n.js"></script>
@@ -292,7 +293,9 @@ dialog::backdrop { background:color-mix(in srgb,var(--ink) 40%,transparent); }
   <main id="main-content" tabindex="-1" aria-label="Chemistry workspace">
   <section id="model-desk" aria-labelledby="desk-title">
     <header class="desk-bar"><h1 id="desk-title" data-i18n="models.title">Model workspace</h1>
-      <div class="desk-tools"><label id="desk-benz-wrap" hidden><span data-i18n="benz.label">Benzene view</span> <select class="compact-select" id="desk-benz" aria-describedby="desk-benz-note"></select></label><button type="button" id="desk-2d" aria-pressed="true">2D</button><button type="button" id="desk-3d" aria-pressed="false">3D</button>
+      <button type="button" id="kit-open" aria-haspopup="dialog" aria-controls="model-kit"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="4"/><circle cx="17" cy="5" r="3"/><circle cx="18" cy="18" r="4"/><path d="m9 10 5-3m-5 7 5 3"/></svg><span data-i18n="models.kit">Model kit</span></button>
+      <div class="desk-tools">
+        <label id="desk-benz-wrap" hidden><span data-i18n="benz.label">Benzene view</span> <select class="compact-select" id="desk-benz" aria-describedby="desk-benz-note"></select></label><button type="button" id="desk-2d" aria-pressed="true">2D</button><button type="button" id="desk-3d" aria-pressed="false">3D</button>
       <button type="button" id="desk-out" aria-label="Zoom out" data-i18n-aria-label="models.out">−</button><button type="button" id="desk-in" aria-label="Zoom in" data-i18n-aria-label="models.in">+</button><button type="button" id="desk-fit" data-i18n="shell.fit">Fit drawing</button></div>
     </header>
     <section class="desk-starters" aria-labelledby="desk-starters-title" aria-describedby="desk-starters-hint">
@@ -316,7 +319,10 @@ dialog::backdrop { background:color-mix(in srgb,var(--ink) 40%,transparent); }
     <details id="desk-resonance"><summary data-i18n="resonance.title">Resonance structures</summary>
       <div lang="en" dir="ltr"><p>The double-headed arrow (↔) connects two ways to draw <strong>one</strong> molecule or ion. Follow the same atom from left to right: the bonds holding atoms together stay in place; the electron pairs are assigned differently. This is not a reaction or an equilibrium.</p>
         <label for="resonance-example">Worked example</label> <select id="resonance-example" class="compact-select"></select>
-        <div id="resonance-pair"></div><p id="resonance-note" aria-live="polite"></p>
+        <label><input type="checkbox" id="resonance-first"> Explore one drawing first</label>
+        <div id="resonance-pair"></div>
+        <button type="button" class="plain-button" id="resonance-reveal" aria-controls="resonance-pair resonance-note" hidden>Reveal contributor B</button>
+        <p id="resonance-note" aria-live="polite"></p>
       </div>
     </details>
     <details id="university-reference"><summary data-i18n="university.title">University organic chemistry</summary>
@@ -327,6 +333,7 @@ dialog::backdrop { background:color-mix(in srgb,var(--ink) 40%,transparent); }
           <label>Topic<select id="uni-topic" class="compact-select"></select></label></div>
         <p id="uni-count" role="status"></p><article id="uni-reading" aria-labelledby="uni-title"><h2 id="uni-title"></h2><div id="uni-concepts"></div>
           <h3>Try the problem</h3><p id="uni-question"></p><details id="uni-solution"><summary>Show reasoning</summary><p id="uni-answer"></p><h3>Common pitfall</h3><p id="uni-pitfall"></p></details>
+          <button type="button" id="uni-example" class="plain-button" aria-controls="desk-resonance" hidden>Try this example</button>
         </article>
         <p class="input-note">For a full textbook treatment, see <a href="https://openstax.org/details/books/organic-chemistry" target="_blank" rel="noopener noreferrer">OpenStax Organic Chemistry</a> (external; internet required). For definitions and nomenclature, consult the <a href="https://goldbook.iupac.org/" target="_blank" rel="noopener noreferrer">IUPAC Gold Book</a>.</p>
       </section>
@@ -502,6 +509,34 @@ dialog::backdrop { background:color-mix(in srgb,var(--ink) 40%,transparent); }
   </div>
   <details class="coverage" id="coverage"><summary><span>How this lab works</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7 5 5 5-5"></path></svg></summary><p id="technical-language-note" class="technical-language-note" data-i18n="shell.scopeNote">Detailed technical scope below is provided in its original English. Interface translations do not change chemical data.</p><div class="coverage-body" lang="en"><section><h3>Exhaustive within a defined model</h3><p>Every unique connected, neutral, closed-shell bonding graph for supported formulas. Carbon has valence 4, nitrogen 3, oxygen 2, and F, Cl, Br and I valence 1. Rings, branching and multiple bonds are included. Unstable or highly strained candidates remain available but receive lower priority when peroxide, enol, strained-ring or other flagged motifs are detected. The score is a structural heuristic, not a measurement or reliable prediction of stability.</p></section><section><h3>Small molecules, clear limits</h3><p>Formula searches support 12 heavy atoms at DBE 0, 10 at DBE 1, 9 at DBE 2, and 7 at DBE 3–4. Offline structure viewing supports 64 heavy atoms; the RDKit service accepts 256 base atoms, up to 64 stereo results and 50 requested conformers per calculation. Each ring or double bond adds one DBE; a triple bond adds two. Searches stop at 22 seconds or 12,000 candidates with an explanation, never a partial list labeled complete. Imported structures are not an exhaustive isomer search.</p></section><section><h3>Configuration and conformation</h3><p>The RDKit workspace separates supported R/S and E/Z stereoisomers and samples conformers without mixing configurations. Charges, radicals, isotopes and salts are supported where the toolkit and selected format can preserve them. The neutral-only and explicit-Kekulé restrictions apply to the offline compatibility parser, not the RDKit service. Unsupported chemical annotations are reported rather than silently discarded. Primary halogenoalkanes include methyl halides here. Legacy coordinates remain illustrative; the RDKit view uses the selected stereo-verified conformer and reports its geometry method. Qualitative π clouds are separate from imported quantum grids.</p></section></div></details>
   </main>
+  <dialog id="model-kit" aria-labelledby="kit-title" lang="en" dir="ltr">
+    <div class="dialog-top"><h2 id="kit-title">Model kit</h2><button id="kit-close" class="plain-button" type="button">Close</button></div>
+    <div class="kit-layout">
+      <div class="kit-work">
+        <label class="kit-field">Study model<select id="kit-example" class="compact-select"></select></label>
+        <div class="kit-stage">
+          <svg id="kit-model" viewBox="0 0 540 390" role="img" tabindex="0" aria-describedby="kit-hint" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Home"></svg>
+          <div id="kit-key"></div>
+        </div>
+        <div class="kit-tools"><label>Finish <select class="compact-select" id="kit-finish"><option value="satin">Satin</option><option value="enamel">Enamel</option><option value="ink">Ink</option></select></label>
+          <label><input type="checkbox" id="kit-labels"> Atom labels</label><button type="button" id="kit-reset" class="plain-button">Reset view</button></div>
+        <p id="kit-hint">Drag or focus the model and use the arrow keys to rotate. Home resets the view.</p>
+      </div>
+      <div class="kit-study">
+        <div aria-live="polite"><p id="kit-formula"></p><h3 id="kit-name"></h3><p id="kit-note"></p></div>
+        <div class="kit-check"><p id="kit-question"></p><details id="kit-solution"><summary>Show reasoning</summary><p id="kit-answer"></p></details></div>
+        <form id="kit-form"><label class="kit-field">Copy from workspace<select id="kit-row" class="compact-select"></select></label>
+          <label class="kit-field">Try a name or SMILES<input id="kit-input" type="text" placeholder="e.g. propan-2-ol or CC(C)O" autocomplete="off" spellcheck="false" aria-describedby="kit-limit kit-error"></label>
+          <button type="submit" class="plain-button">Build model</button>
+          <p id="kit-error" role="alert"></p>
+          <p id="kit-limit">Local preview · up to 100 characters and 12 non-hydrogen atoms. Illustrative shapes, not verified conformers or stereo assignments.</p>
+        </form>
+        <div class="kit-exports"><button type="button" class="plain-button" id="kit-download">Download SVG</button>
+          <button type="button" class="plain-button" id="kit-print">Print study sheet</button></div>
+        <p class="kit-print-only">Illustrative model · not a verified conformer or stereo assignment.</p>
+      </div>
+    </div>
+  </dialog>
   <dialog id="help-guide" aria-labelledby="help-title" lang="en" dir="ltr">
     <div class="dialog-top"><h2 id="help-title">Tutorial &amp; wiki</h2><form method="dialog"><button type="submit" class="plain-button">Close</button></form></div>
     <p class="help-intro">New here? Take a short tour, or look up a task. Reading the guide won’t change your molecules or plates.</p>
@@ -510,7 +545,7 @@ dialog::backdrop { background:color-mix(in srgb,var(--ink) 40%,transparent); }
     <section id="help-wiki" hidden><label for="help-topic">Find a task</label><select id="help-topic"></select><article><h3 id="help-article"></h3><small id="help-since"></small><div id="help-body"></div><button type="button" class="plain-button" id="help-walk">Walk through this topic</button></article></section>
     <button type="button" class="plain-button" id="help-scope">How this lab works: scope and limits</button>
   </dialog>
-  <footer class="footer"><span>Orgchem Visualizer · <span data-i18n="shell.footer">An open molecular workspace</span></span><span><span data-i18n="shell.rendering">Rendering with</span> <a href="https://3dmol.csb.pitt.edu/doc/" target="_blank" rel="noopener noreferrer">3Dmol.js</a> · <span data-i18n="shell.privacyFooter">Formula search stays local · RDKit structures use this server</span></span></footer>
+  <footer class="footer"><span>Orgchem Visualizer v3.10.0 · <span data-i18n="shell.footer">An open molecular workspace</span></span><span><span data-i18n="shell.rendering">Rendering with</span> <a href="https://3dmol.csb.pitt.edu/doc/" target="_blank" rel="noopener noreferrer">3Dmol.js</a> · <span data-i18n="shell.privacyFooter">Formula search stays local · RDKit structures use this server</span></span></footer>
   <dialog id="import-dialog" aria-labelledby="import-title"><div class="dialog-top"><h2 id="import-title">Bring a structure in</h2><button class="plain-button" id="close-import" type="button" aria-label="Close import">✕</button></div><p class="dialog-description">Paste SMILES, MOL/SDF V2000, or Orgchem Visualizer JSON, or choose a file. Connectivity and bond orders are preserved; coordinates are regenerated. Toolkit imports support up to 64 records; the legacy neutral importer supports 500. Files must fit the 1 MB input budget. The RDKit server preserves supported stereo, charge, radical and isotope annotations. Unsupported features are explained rather than silently removed.</p><div class="dialog-row"><label for="import-format">Format</label><select id="import-format" class="compact-select"><option value="auto">Auto-detect</option><option value="smiles">SMILES / .smi</option><option value="mol">MOL V2000</option><option value="sdf">SDF V2000</option><option value="json">Orgchem Visualizer JSON</option><option value="formula">Molecular formula</option><option value="name" data-i18n="shell.name">Compound name</option></select><input type="file" id="file-input" accept=".mol,.sdf,.json,.smi,.smiles,.txt" aria-label="Choose a molecular structure file"></div><label for="import-text" hidden>Structure text</label><textarea id="import-text" class="structure-text" spellcheck="false" placeholder="CCC#C&#10;or paste a MOL/SDF/JSON record here"></textarea><p id="import-progress" class="dialog-description" role="status" hidden></p><p id="import-error" class="dialog-error" role="alert" hidden></p><div class="dialog-actions"><span class="input-note">Files can also be dropped onto the molecule viewer.</span><button class="action-button" id="apply-import" type="button">Open structure(s)</button></div></dialog>
   <dialog id="export-dialog" aria-labelledby="export-title"><div class="dialog-top"><h2 id="export-title">Your structure data</h2><button class="plain-button" id="close-export" type="button" aria-label="Close export">✕</button></div><p class="dialog-description" id="export-description"></p><label for="export-text" hidden>Exported structure text</label><textarea id="export-text" class="structure-text" readonly spellcheck="false"></textarea><div class="dialog-actions"><span class="input-note" id="export-feedback" role="status">Select this text to copy it manually if clipboard access is unavailable.</span><button class="action-button" id="copy-export" type="button">Copy text</button></div></dialog>
 </div>
@@ -935,9 +970,10 @@ dialog::backdrop { background:color-mix(in srgb,var(--ink) 40%,transparent); }
     viewer.setStyle({},{});
     const selection=state.hydrogens?{}:{predicate:atom=>atom.elem!=='H'||atom.isotope>0||atom.formalCharge!==0};
     const scheme={};new Set(['C','H',...state.sceneGeometries.flatMap(g=>g.iso.atoms)]).forEach(e=>scheme[e]=elementColor(e));
-    const stick={radius:.11,doubleBondScaling:.58,tripleBondScaling:.42,singleBonds:false,colorscheme:scheme};
-    viewer.setStyle(selection,{stick,sphere:{scale:.24,colorscheme:scheme}});
-    viewer.setStyle({...selection,elem:'H'},{stick,sphere:{radius:.20,colorscheme:scheme}});
+    const size=ModelStage.radii(document.documentElement.dataset.modelStyle);
+    const stick={radius:size.stick,doubleBondScaling:.58,tripleBondScaling:.42,singleBonds:false,colorscheme:scheme};
+    viewer.setStyle(selection,{stick,sphere:{scale:size.scale,colorscheme:scheme}});
+    viewer.setStyle({...selection,elem:'H'},{stick,sphere:{radius:size.hydrogen,colorscheme:scheme}});
     const labelStyle={fontSize:12,fontColor:color('--ink'),backgroundColor:color('--surface'),backgroundOpacity:.94,padding:2,inFront:true};
     const symbol=({elem,isotope,formalCharge:q})=>(isotope||'')+elem+(q?(Math.abs(q)>1?Math.abs(q):'')+(q>0?'+':'−'):'');
     for(const atom of viewer.getModel()?.selectedAtoms(selection)||[]){
@@ -1042,7 +1078,10 @@ dialog::backdrop { background:color-mix(in srgb,var(--ink) 40%,transparent); }
   $('lookup-name').addEventListener('click',async()=>{const source=state.selected;if(!source)return;if(!$('name-consent').checked){ui('name-feedback','viewer.lookupNeedConsent');return;}const button=$('lookup-name');button.disabled=true;ui('name-feedback','viewer.lookupWorking');try{const molecule=R.isRecord(source)?source:(await ChemistryClient.parse(source.notation,'smiles')).molecules[0];const result=await ChemistryClient.job('name',{molecule,consent:true});if(state.selected?.id!==source.id)return;state.selected.name=result.name;state.selected.knownName=true;$('selected-name').textContent=result.name;ui('name-feedback','viewer.lookupExact',{source:result.source,cid:result.cid?' CID '+result.cid:''});}catch(e){ui('name-feedback','viewer.lookupError',{message:e.message});}finally{button.disabled=false;}});
   function redraw(){if(state.viewer&&state.mode==='3d'&&$('model3d').getBoundingClientRect().width&&$('model3d').getBoundingClientRect().height){state.viewer.setBackgroundColor(color('--stage'),0);style3D();state.viewer.resize();state.viewer.render();}drawThumbnails();if(['skeletal','displayed'].includes(state.mode)&&state.selected)drawStructure($('model2d'),state.selected,state.mode,false);renderLegend();}
   let resizeTimer;new ResizeObserver(()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(redraw,80);}).observe($('model-stage'));
-  new MutationObserver(redraw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-contrast']});
+  new MutationObserver(changes=>{
+    if(changes.some(c=>c.attributeName!=='data-model-style')) redraw();
+    else if(state.mode==='3d' && $('model3d').getClientRects().length) style3D();
+  }).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-contrast','data-model-style']});
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change',redraw);
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&state.rotating)stopRotation();});
   if(document.fonts?.ready)document.fonts.ready.then(()=>{drawThumbnails();if(['skeletal','displayed'].includes(state.mode)&&state.selected)drawStructure($('model2d'),state.selected,state.mode,false);});
@@ -1086,6 +1125,7 @@ dialog::backdrop { background:color-mix(in srgb,var(--ink) 40%,transparent); }
 <script src="model-stage.js"></script>
 <script src="workspace-file.js"></script>
 <script src="model-desk.js"></script>
+<script src="model-kit.js"></script>
 <script src="reaction-rules.js"></script>
 <script src="reaction-diagram.js"></script>
 <script src="reaction-addition.js"></script>

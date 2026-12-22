@@ -28,6 +28,15 @@ async function tests() {
   assert.equal(M.preview('NAME: dimethyl ether').id, M.preview('COC').id);
   assert.notEqual(M.preview('ethanol').id, M.preview('dimethyl ether').id);
   assert.equal(M.preview('3-methylhexan-2-ol').formula,'C7H16O');
+  assert.equal(M.preview('[H]C([H])([H])C',{maxAtoms:2}).formula,'C2H6');
+  assert.equal(M.preview('ethanol',{maxAtoms:2}),null);
+  const describe=Chem.describe;
+  let described=false;
+  try {
+    Chem.describe=graph=>{described=true;return describe(graph);};
+    assert.equal(M.preview('C1CCCCCCCCCCCC1',{maxAtoms:12}),null);
+    assert(!described,'Reject oversized cyclic graphs before canonicalization');
+  } finally {Chem.describe=describe;}
   for (const input of ['',null,'SMILES: ', 'formula: C2H6O', 'C(C', 'CCO\nCOC', 'C[C@H](O)F', 'F/C=C/F', '(S)-butan-2-ol', 'c1ccccc1','[13CH3]CO']) assert.equal(M.preview(input), null, String(input));
   assert.equal((await M.resolve('C\nO')).reason,'invalid-input');
   const offline = await M.resolve('dimethyl ether');

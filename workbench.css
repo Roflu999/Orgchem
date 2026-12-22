@@ -230,7 +230,7 @@ body[data-workspace="models"] .lab-navigation { padding-block:1rem; }
 #desk-resonance p { line-height:1.6; margin-block:.5rem 1rem; }
 #resonance-pair { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:.25rem; margin-top:1rem; max-width:36rem; }
 #resonance-pair figure { margin:0; text-align:center; }
-#resonance-pair svg { display:block; width:100%; color:var(--ink); }
+#resonance-pair svg { display:block; width:100%; height:auto; color:var(--ink); }
 #resonance-pair text { font:600 16px var(--mono); fill:var(--ink); stroke:var(--surface); stroke-width:7px; stroke-linejoin:round; paint-order:stroke; }
 #resonance-pair figcaption { font-size:.83rem; color:var(--muted); }
 .resonance-arrow { font-size:1.6rem; color:var(--accent-ink); }

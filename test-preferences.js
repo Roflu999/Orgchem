@@ -6,7 +6,10 @@ const locales=['en','es','fr','zh-Hans','ar','de'],catalogs=globalThis.AtlasLoca
 assert.deepEqual(validate(null),defaults);
 assert.deepEqual(validate({language:'xx',theme:'remote',textSize:'500%',contrast:'yes',reduceMotion:1}),defaults);
 assert.deepEqual(validate({language:'ar',theme:'dark',textSize:'xlarge',contrast:true,reduceMotion:true,record:{secret:'not saved'}}),
-  {language:'ar',theme:'dark',textSize:'xlarge',contrast:true,reduceMotion:true});
+  {...defaults,language:'ar',theme:'dark',textSize:'xlarge',contrast:true,reduceMotion:true});
+assert.deepEqual(validate({texture:'url(image)',modelStyle:{}}),defaults);
+for (const texture of ['dots','grid','plain']) for (const modelStyle of ['standard','fine','bold'])
+  assert.deepEqual(validate({texture,modelStyle}),{...defaults,texture,modelStyle});
 console.log('PASS display preferences validate only known viewer-local values');
 const keys=Object.keys(catalogs.en).sort();
 const parameters=text=>[...String(text).matchAll(/\{([\w.-]+)\}/g)].map(match=>match[1]).sort();

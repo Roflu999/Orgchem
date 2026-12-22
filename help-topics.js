@@ -50,6 +50,24 @@
       ]
     },
     {
+      id: 'model-kit', title: 'Rotate a study model and change its finish', since: 'v3.10.0',
+      tour: 'Open Model workspace → Model kit. Choose Ethanol under Study model, set Finish to Enamel and check Atom labels. Drag to find the hydrogen attached to oxygen. Open Show reasoning, then compare Methoxymethane. Does its oxygen have that bond?',
+      body: [
+        'Choose one of eleven Study model examples. The key counts the atoms of each element. Rods show connections: two or three rods between the same atoms mean a double or triple bond. Turn the model to see past a nearer atom. Drag, or focus the model and press the arrow keys. Home and Reset view restore its starting angle.',
+        'Finish changes the illustration: Satin has soft shading, Enamel adds highlights and Ink uses flat colours with outlines. Check Atom labels to identify elements without relying on colour. These controls do not change the chemistry. Open Show reasoning to check a prediction; picking another model hides the answer again.',
+        'The English study models work locally once loaded, without WebGL or the chemistry service. They illustrate connectivity, not verified conformers, measured lengths or assigned stereochemistry. The orientation, labels and finish are not saved in a workspace file.'
+      ]
+    },
+    {
+      id: 'study-sheet', title: 'Make a study sheet from your molecule', since: 'v3.10.0',
+      tour: 'In Model workspace → Model kit, use Copy from workspace or type CC(C)O under Try a name or SMILES. Choose Build model. Leave Show reasoning closed and choose Print study sheet for a question without its answer. Download SVG saves just the illustration.',
+      body: [
+        'Copy from workspace fills the input from a non-empty row; it does not open or edit the row. Choose Build model to preview it. You can instead type an English name or neutral SMILES supported by the local parser. Try propan-2-ol or CC(C)O. Use at most 100 characters and 12 non-hydrogen atoms. Stereo, isotope and charge notation need other tools. Unsupported input leaves the last model on screen.',
+        'Print study sheet opens browser printing for the current model, element key, notes and question. Open Show reasoning first for an answer sheet. The desk and rack are not printed. Download SVG creates orgchem-model.svg with the current view, finish and optional atom labels on a transparent background. It is an image, not an editable workspace or a coordinate file.',
+        'Building a study model is local and illustrative, even when the original row has a verified 3D shape. It uses the input text, not those coordinates. No RDKit, WebGL or internet is needed once loaded. Kit input does not change the model list, reaction plates or undo history and is not part of a saved workspace.'
+      ]
+    },
+    {
       id: 'formula-search', title: 'Find structures from a formula', since: original,
       tour: 'In Explore isomers, choose C2H6O. Select the alcohol and then the ether; the atom counts stay the same while the bonds change.',
       body: [
@@ -173,20 +191,21 @@
     },
     {
       id: 'resonance-structures', title: 'Compare resonance contributors', since: 'v3.8.0',
-      tour: 'In Model workspace open Resonance structures. Under Worked example choose Acetate. Follow the upper oxygen across the arrow: when its double bond becomes single, what happens to its formal charge? Try Acetamide next. Both drawings are neutral overall, but only one separates positive and negative charge.',
+      tour: 'In Model workspace → Resonance structures choose Acetate. In v3.9.0, check Explore one drawing first. Follow the double-bonded oxygen: what charge would it carry if that bond became single? Choose Reveal contributor B to compare. Try Bicarbonate next: does the oxygen bearing H participate in the same swap?',
       body: [
         'Open Model workspace → Resonance structures and choose a Worked example. The two drawings keep each atom, including its attached hydrogens, in the same place. Compare the bond lines and charge signs; each caption gives the total charge. The double-headed arrow (↔) means resonance, not a reaction in either direction.',
         'In acetate the negative charge is shared by two equivalent oxygens; in the allyl cation a positive charge is shared by two equivalent terminal carbons. In benzene neither Kekulé drawing has permanent single and double bonds. Equivalent contributors have equal weight. Acetone enolate and acetamide show why not all contributors are equivalent: look at which atom bears the charge, or whether charges are separated.',
-        'These five fixed examples work without the chemistry service once the app is loaded. They do not generate structures for your input, replace model rows or change the rack. The example selection is not saved in workspace files. For a contrast, keto and enol tautomers move a hydrogen to a different atom; they are not resonance contributors.'
+        'In v3.9.0 you can check Explore one drawing first to hide contributor B. Choose Reveal contributor B when you want to compare; uncheck the option to go back to viewing both at once. In Bicarbonate, track the oxygen with the hydrogen; in Nitromethane, track the positive charge on nitrogen as the negative charge changes oxygen.',
+        'These seven fixed examples work without the chemistry service once the app is loaded. They do not generate structures for your input, replace model rows or change the rack. The example selection is not saved in workspace files. For a contrast, keto and enol tautomers move a hydrogen to a different atom; they are not resonance contributors.'
       ]
     },
     {
       id: 'university-reference', title: 'Explore university organic chemistry', since: 'v3.8.0',
-      tour: 'In Model workspace open University organic chemistry. Try IR or infrared in Search topics to find infrared spectroscopy. Then choose Methods and connections under Subject area, replace the search with extraction, and select Partitioning, ionization and extraction. Predict which use of 50 mL recovers more solute before you open Show reasoning.',
+      tour: 'In Model workspace → University organic chemistry, search for bicarbonate. Which oxygens can exchange the double bond without moving a hydrogen? In v3.9.0 choose Try this example: Bicarbonate to inspect the drawings. Use Back to reading to return to your topic, then open Show reasoning if you want the worked answer.',
       body: [
         'University organic chemistry is an optional English reading and problem collection for the core of a two-semester undergraduate course. Use Subject area to narrow the index; Search topics matches subject names, common abbreviations, and words in the title, concepts and problem. For example, try nomenclature, stereochemistry or mass spectrometry. Short terms such as IR match whole words, not fragments of unrelated words. Choose a Topic, attempt its problem, then open Show reasoning for the solution and common pitfall. To restore the full index, clear the search and select All areas.',
         'Start in Foundations for orbital overlap, acid-base equilibria, stereochemistry and competing pathways. Reactivity follows bond changes in substitution, elimination, addition, aromatic and carbonyl chemistry. Analysis and synthesis uses evidence from spectra and works backward from target structures. Methods and connections includes nomenclature, separations, cross-coupling, biomolecules and asymmetric catalysis.',
-        'For a quantitative example, search extraction and compare one extraction with two smaller ones. To connect the readings to existing app tools, compare the enolate and amide drawings in Resonance structures or inspect a chair conformer in the model workspace. The reference itself does not run reactions, calculate spectra, grade answers or record progress. Once the app is loaded it works without RDKit or internet; reading or revealing an answer leaves models and plates unchanged, and the reading position is not saved in workspace files.'
+        'For a quantitative example, search extraction and compare one extraction with two smaller ones. Since v3.9.0, seven readings offer Try this example: choose it to see the matching resonance pair. Use Back to reading to return without losing your search or whether Show reasoning was open. Five new worked problems cover acetate, amide twisting, allyl cation, bicarbonate and nitromethane. The reference itself does not run reactions, calculate spectra, grade answers or record progress. Once the app is loaded it works without RDKit or internet; reading or revealing an answer leaves models and plates unchanged, and the reading position is not saved in workspace files.'
       ]
     },
     {
@@ -239,10 +258,10 @@
     },
     {
       id: 'product-history', title: 'Compare a product with its starting plate', since: 'v3.5.0',
-      tour: 'On a collected product, choose Compare with starting molecule. Find the changed bond in the two drawings before opening What changed? if offered.',
+      tour: 'On a collected product, choose Compare with starting molecule. Find the changed bond before opening What changed? if offered. In v3.10.0 you can revisit already loaded drawings after disconnecting.',
       body: [
         'Compare before and after in 2D without replacing the model list. What changed? explains supported transformations; other pairs are still available to inspect. Each product keeps snapshots of both immediate parents, conditions and its selected pathway.',
-        'Removing a parent does not erase that immediate record. Save the workspace if you want to return to the original rack as well.'
+        'Removing a parent does not erase that immediate record. In v3.10.0 the comparison reuses loaded structures even if the service disconnects. A stock structure not yet loaded may still need the service. Saving keeps the input and history, not cached drawings.'
       ]
     },
     {
@@ -255,21 +274,32 @@
     },
     {
       id: 'compare-routes', title: 'Find the fork between two routes', since: 'v3.6.0',
-      tour: 'From the same ethanol plate collect products under distillation and reflux. Open Compare routes on a product to see where the routes parted.',
+      tour: 'From the same ethanol plate collect products under distillation and reflux. Open Compare routes on a product to see where the routes parted. Since v3.9.0 you can also try the prepared bromoethane fork and open What changed? to compare two media.',
       body: [
-        'Compare routes identifies a shared recorded plate, then shows each branch\'s reagent, medium, catalyst, condition and pathway beside its endpoint drawing. Read what differs at the fork rather than guessing from the endpoint names.',
+        'Compare routes identifies a shared recorded plate, then shows each branch\'s reagent, medium, catalyst, condition and pathway beside its endpoint drawing. Read what differs at the fork rather than guessing from the endpoint names. In the prepared bromoethane fork (v3.9.0), What changed? explains the difference between aqueous and ethanolic hydroxide.',
         'Products made from separately added plates with identical structures do not share a recorded origin. Repeating an identical collection or continuing along one unbranched sequence does not create a fork.'
       ]
     },
     {
       id: 'ethanol-routes', title: 'Explore the ethanol routes', since: 'v3.8.0',
       download: 'ethanol-routes.orgchem.json',
-      tour: 'Download the example, then close help. In Model workspace, use Workspace files → Open workspace… to choose the file. This replaces your model list and rack; Undo immediately restores both. In Reagents → Reaction plates, open Trace route on P5. Find P3 ethanal between P1 ethanol and P5 ethanoic acid. Open Compare routes on P5 and choose P4 under Compare with. Both routes reach the acid; which one collected it directly under reflux?',
+      tour: 'Download the example, then close help. In Model workspace, use Workspace files → Open workspace… to choose the file. This replaces your model list and rack; Undo immediately restores both. In Reagents → Reaction plates, open Trace route on P5. Find P3 ethanal between P1 ethanol and P5 ethanoic acid. Open Compare routes on P5 and choose P4 under Compare with. Both routes reach the acid; which one collected it directly under reflux? In v3.10.0 check What changed? against the saved conditions.',
       body: [
         'Download the example to keep a local copy. Reading this topic or downloading the file does not open it or change your work. To keep your current workspace, use Model workspace → Workspace files → Download workspace first. Then choose Open workspace… and select ethanol-routes.orgchem.json. Opening it replaces the model list and reaction rack together. Undo in Model workspace immediately after opening restores both. Changing the rack or its reaction setup clears that undo point, so save your own copy before experimenting.',
         'Open Reagents → Reaction plates. On P5 ethanoic acid, open Trace route. The first step goes from P1 ethanol to P3 ethanal under Heat under distillation. The second goes from P3 to P5 under Heat under reflux. Open Step details to inspect the recorded structures for either step.',
         'On P5, open Compare routes and choose P4 in Compare with. P4 is the acid collected directly from P1 under reflux, without a separate ethanal plate. P4 and P5 show the same ethanoic acid structure, but their recorded routes fork at P1. Open What changed? to see why distillation lets you collect ethanal while reflux with excess oxidant gives the acid.',
-        'Once the app and example are available locally, you can trace these saved steps and compare their 2D structures without the chemistry service. The file contains no calculated 3D coordinates. Verified 3D models require the RDKit service.'
+        'In v3.10.0 the explanation checks the recorded reagent, medium, conditions and products at the fork. Once the app and example are available locally, you can trace these saved steps and compare their 2D structures without the chemistry service. The file contains no calculated 3D coordinates. Verified 3D models require the RDKit service.'
+      ]
+    },
+    {
+      id: 'bromoethane-fork', title: 'Explore the bromoethane fork', since: 'v3.9.0',
+      download: 'bromoethane-fork.orgchem.json',
+      tour: 'Download the example, then close help. Save your current work before using Model workspace → Workspace files → Open workspace…: opening replaces the models and rack together. Undo immediately restores both. Under Reagents → Reaction plates open Compare routes on P3 and compare with P5. Both start at P1 with hydroxide and Heat. Which medium leads to a double bond? In v3.10.0 try What changed? on a fork you rebuild offline.',
+      body: [
+        'Reading or downloading does not open a file. To keep your current work, save it under Model workspace → Workspace files before opening bromoethane-fork.orgchem.json. Undo immediately after opening restores your prior models and plates. Changing the rack or its setup clears that undo point.',
+        'In Reagents → Reaction plates, open Compare routes on P3 ethanol. Compare it with P5, labelled C=C (ethene). Look at P1, the bromoethane plate shared by both branches, then at each reagent medium. Heat and sodium hydroxide are the same. Open What changed? to see why the aqueous branch replaces Br with OH while the ethanolic branch forms a double bond. The drawings show selected products, not yields or exclusive outcomes.',
+        'Use Trace route and Step details on either endpoint to see its own recorded step. To rebuild the fork, keep the original substrate plate and pair it in turn with aqueous and ethanolic sodium hydroxide under Heat. Adding a second, identical bromoethane plate will not give the routes a shared origin.',
+        'Once the app and file are local, inspecting the recorded fork and its 2D drawings needs no chemistry service. In v3.10.0, Compare routes reuses loaded endpoint structures even if the service disconnects. What changed? also recognises locally rebuilt forks with the same media and products. Verified 3D models still need RDKit.'
       ]
     },
     {
@@ -281,10 +311,20 @@
       ]
     },
     {
+      id: 'canvas-texture', title: 'Choose a canvas texture and 3D style', since: 'v3.10.0',
+      tour: 'Open Display & accessibility. Set Canvas texture to Graph paper and 3D model style to Fine bonds. Choose Done. Check the model canvas, then switch a ready molecule to 3D to see the thinner bonds.',
+      body: [
+        'Choose Dots, Graph paper or Plain for the model stages, Model kit and 2D simulator drawing area. The pattern is not a measurement scale and Higher contrast hides it. These display controls work offline after the page loads.',
+        'Ball and stick, Fine bonds and Bold change the 3D atom and bond sizes on the desk, in the plate inspector and in the main 3D viewer. The settings do not change coordinates or measurements. These viewers need WebGL; generating verified conformers still needs the chemistry service. The Model kit has its own Finish selector instead.',
+        'Preferences stay in this browser when storage is available, not in .orgchem.json files. Reset preferences restores Dots and Ball and stick along with the other display and language defaults.'
+      ]
+    },
+    {
       id: 'display-language', title: 'Change the language or display', since: original,
-      tour: 'Open Display & accessibility to try larger text, higher contrast or reduced motion. Use the language selector without leaving your current molecule.',
+      tour: 'Open Display & accessibility to try larger text, higher contrast or reduced motion. In v3.10.0 try Plain under Canvas texture. Use the language selector without leaving your current molecule.',
       body: [
         'Choose English, Spanish, French, Simplified Chinese, Arabic or German. Interface labels change in place without resetting the drawing or viewer. In Arabic the interface reads right to left; the scientific drawings and identifiers keep their orientation. Some scientific details and reaction lessons remain in English.',
+        'In v3.10.0, Canvas texture and 3D model style let you change the drawing background and model sizes without editing a structure. Higher contrast suppresses the pattern. See Choose a canvas texture and 3D style.',
         'Choose system, light or dark appearance and check the keyboard guide in Display & accessibility. Focus the 3D viewer: arrow keys rotate, + and - zoom, Home resets and Tab leaves. Text description of this molecule lists atom IDs and neighbors if a drawing is hard to read.'
       ]
     },

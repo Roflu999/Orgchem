@@ -93,7 +93,12 @@
       const record=await root.ReactionInput.parse('smiles:'+s.smiles,{signal}); check();
       records.set(s.smiles,record);
     }
-    const plates=bench.plates.map(p=>({...p,record:p.stockId?null:records.get(p.smiles)}));
+    const plates=bench.plates.map(p=>{
+      const parent=p.history?.parents.find(s=>s.role==='substrate');
+      // Keep the parsed drawing even if the parent card has been removed.
+      // Neither runtime record is included by snapshot() in a saved file.
+      return {...p,record:p.stockId?null:records.get(p.smiles),parentRecord:records.get(parent?.smiles)};
+    });
     return () => commitBench(plates,bench);
   }
   function resetInspection() {
@@ -180,11 +185,25 @@
       const setup=[reagent.label, medium && stocks.get(medium).label+' medium',
         reagent.catalyst && stocks.get(reagent.catalyst).label+' catalyst', conditionNames.get(h.condition)];
       if(['oxidation-acid','aldehyde-oxidation'].includes(h.pathway)) setup.push('excess oxidant');
-      root.PlateComparison.show(host,{label:before.label,smiles:before.smiles},{label:p.label,smiles:p.smiles},
+      root.PlateComparison.show(host,{label:before.label,smiles:before.smiles,record:p.parentRecord || stockRecords.get(before.stockId)},
+        {label:p.label,smiles:p.smiles,record:p.record},
         explanations.get(h.pathway),setup.filter(Boolean).join(' · '));
     });
     toggle.setAttribute('aria-label','Compare with starting molecule for '+title(p));toggle.setAttribute('aria-controls',host.id);
     toggle.setAttribute('aria-expanded','false'); li.append(toggle,host);
+  }
+  // A local export and an RDKit export can serialize the same small molecule differently.
+  function sameStructure(smiles,expected) {
+    if(smiles===expected) return true;
+    const target=root.ModelInput.preview('smiles:'+expected);
+    const record=root.ModelInput.preview('smiles:'+smiles,{maxAtoms:target.atoms.length});
+    return record && record.id===target.id;
+  }
+  function matchesStep(step,reagent,medium,conditions,product) {
+    return step && step.reagent.stockId===reagent && !step.reagent.catalyst &&
+      (step.reagent.medium || step.substrate.medium)===medium &&
+      (!step.substrate.medium || step.substrate.medium===medium) &&
+      conditions.includes(step.history.condition) && sameStructure(step.product.smiles,product);
   }
   function addRouteComparison(li,p) {
     const forks=new Map();
@@ -211,11 +230,17 @@
         facts.append(element('strong',`${side}: ${title(substrate)} → ${title(product)}`),
           element('p',`${setup} · ${history.label} · Selected pathway ${history.branch.index+1}: ${history.branch.label}`));
         if(history.branch.sites) facts.append(element('p',history.branch.sites));
-        return {side:side+' endpoint',label:title(endpoint),smiles:endpoint.smiles,setup:'At the fork: '+setup};
+        return {side:side+' endpoint',label:title(endpoint),smiles:endpoint.smiles,record:endpoint.record,setup:'At the fork: '+setup};
       });
-      const pathways=new Set([left.fork.history.pathway,right.fork.history.pathway]);
-      const worked=(shared.smiles==='CCO' || shared.stockId==='ethanol') && pathways.has('oxidation-aldehyde') && pathways.has('oxidation-acid');
-      root.PlateComparison.show(drawings,...captions,worked?'Distillation removes ethanal as it forms. Under reflux the aldehyde stays with excess oxidant and can oxidise further to ethanoic acid.':null);
+      const pathways=new Map([left.fork,right.fork].map(step=>[step.history.pathway,step]));
+      let explanation=null;
+      if(matchesStep(pathways.get('oxidation-aldehyde'),'dichromate','water',['distil'],'CC=O') &&
+         matchesStep(pathways.get('oxidation-acid'),'dichromate','water',['reflux'],'CC(=O)O') && sameStructure(shared.smiles,'CCO'))
+        explanation='Distillation removes ethanal as it forms. Under reflux the aldehyde stays with excess oxidant and can oxidise further to ethanoic acid.';
+      else if(matchesStep(pathways.get('hydroxide-sn2'),'hydroxide','water',['heat','reflux'],'CCO') &&
+              matchesStep(pathways.get('haloalkane-elimination'),'hydroxide','ethanol',['heat','reflux'],'C=C') && sameStructure(shared.smiles,'CCBr'))
+        explanation='In water, hydroxide replaces Br with OH to give ethanol. In hot ethanol, hydroxide removes a hydrogen from the neighbouring carbon as Br leaves; a C=C bond forms, giving ethene. These are favoured pathways, not exclusive products or predicted yields.';
+      root.PlateComparison.show(drawings,...captions,explanation);
     }
     panel.append(summary,label,facts,drawings); li.append(panel);
     picker.addEventListener('change',showFork);
@@ -336,7 +361,9 @@
       label:outcome.label,condition:$('condition').value,branch:{index,label:v.label,sites:v.sites || ''}};
     if(v.prepared){const p=add({...v.prepared,history});render(left,right);changed();status(`Created prepared plate P${p.id}. Choose it alongside a substrate.`);return;}
     work('Checking the selected product…',signal=>root.ReactionInput.parse('smiles:'+v.productSmiles,{signal}),record=>{
-      const p=add({role:'substrate',record,smiles:v.productSmiles,label:labelFor(record,v.productSmiles),history});
+      const parent=history.parents.find(s=>s.role==='substrate');
+      const p=add({role:'substrate',record,smiles:v.productSmiles,label:labelFor(record,v.productSmiles),history,
+        parentRecord:rack.get(parent.id)?.record});
       render(left,right); changed(); status(`Created ${title(p)}. Its parents are unchanged. Select it as a substrate for a later reaction.`);
     });
   });

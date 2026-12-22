@@ -12,6 +12,7 @@
   },
   {
     id: 'foundations-conjugation', area: 'Foundations', title: 'Follow an electron pair through an enolate and an amide',
+    example: {id:'acetone-enolate', name:'Acetone enolate'},
     keywords: 'resonance electron delocalization delocalisation tautomerism',
     concepts: [
       'Conjugation requires adjacent orbitals that can overlap. Removing an alpha proton from acetone leaves an electron pair on a carbon adjacent to the carbonyl. In the enolate, that pair can occupy a p orbital aligned with the carbonyl p orbitals. The two limiting drawings, CH3-C(=O)-CH2⁻ and CH3-C(O⁻)=CH2, locate charge differently but have the same nuclei and total charge.',
@@ -34,7 +35,9 @@
   },
   {
     id: 'foundations-aromaticity', area: 'Foundations', title: 'Which electrons go around the ring?',
+    example: {id:'benzene', name:'Benzene'},
     concepts: [
+      'Start with benzene: each of six ring carbons supplies one p electron. Either alternating-bond drawing places the same six electrons around the same ring. Moving all three drawn double bonds by one edge neither creates another molecule nor changes the electron count.',
       'For a simple monocyclic ring, first look for a continuous loop of overlapping p orbitals. In a planar conjugated loop, 4n + 2 pi electrons (n = 0, 1, 2, ...) fill a closed bonding shell and favor aromaticity. A planar, fully conjugated 4n loop is antiaromatic. If an sp3 center interrupts overlap, or puckering prevents a continuous planar array, a 4n count on paper does not establish antiaromaticity. Cyclohexane is alicyclic: it is a nonaromatic carbocycle with no pi loop.',
       'A ring heteroatom is not automatically a two-electron donor. In pyridine, nitrogen supplies one p electron to a ring pi bond; its lone pair lies in an in-plane orbital outside the six-electron loop. In pyrrole the two C=C bonds supply only four electrons. Its nitrogen lone pair occupies a perpendicular p orbital, providing the other two. Count the orbital that participates, not every electron pair drawn beside the atom.'
     ],
@@ -84,5 +87,60 @@
     question: 'In matched runs at 298 K with base in large excess, a substrate with one candidate C-H bond has a first-order half-life of 40 s. Replacing only that H by D gives a half-life of 240 s. Assuming equal transmission factors, estimate kH/kD and the difference in apparent activation free energy. Does this establish a concerted elimination mechanism? Use RT = 0.592 kcal/mol.',
     answer: 'Since k = ln(2)/half-life, kH/kD = 240/40 = 6.0. The D-labeled substrate has the larger apparent barrier by RT ln(6.0), about 1.06 kcal/mol. The large normal effect supports involvement of the labeled bond in the rate-controlling chemistry. It does not establish when a leaving group departs: slow proton removal in a stepwise reaction can also give a primary isotope effect.',
     pitfall: 'Do not divide the half-lives in H:D order when calculating kH/kD. The faster substrate has the larger rate constant but the shorter half-life.'
+  },
+  {
+    id:'foundations-acetate', area:'Foundations', title:'Why are the two C–O bonds in acetate alike?',
+    keywords:'resonance carboxylate equivalent oxygen delocalisation delocalization', example:{id:'acetate',name:'Acetate'},
+    concepts:[
+      'Label the oxygens A and B. In one acetate drawing A has the double bond and B carries −1. Use a lone pair on oxygen B to form a double bond to carbon, while moving the old π pair onto oxygen A. The net charge stays −1; the methyl group and both oxygens stay attached to the same carbon.',
+      'In an isolated acetate ion the oxygen sites are equivalent. Neither drawing alone explains this: each assigns two different bond orders. Taken together they predict two equivalent C–O bonds rather than one permanently short bond and one permanently long bond.'
+    ],
+    question:'Suppose a sketch shows CH₃C(=O)OH instead. Can you exchange the two oxygen labels and make an equally important contributor without moving the hydrogen?',
+    answer:'No. In acetic acid only one oxygen has an O–H bond. Keeping the proton there while moving the π bond gives an O⁺H double-bonded to carbon and an O⁻ singly bonded to it. That charge-separated drawing is not equivalent to the neutral one. An actual transfer of H to the other oxygen is not a resonance step.',
+    pitfall:'Equivalent contributors do not mean the ion switches back and forth between two geometries. They describe one distribution of electrons.'
+  },
+  {
+    id:'foundations-amide-rotation', area:'Foundations', title:'Why does an amide resist twisting?',
+    keywords:'resonance acetamide nitrogen lone pair planar partial double bond', example:{id:'acetamide',name:'Acetamide'},
+    concepts:[
+      'Follow the lone pair on nitrogen in acetamide, CH₃C(=O)NH₂. It can supply the π pair of a C=N bond if the C=O π pair goes to oxygen. Nitrogen then has four bonds and a positive formal charge; oxygen has one bond and a negative formal charge. The amide is still neutral overall.',
+      'For this interaction the nitrogen orbital must align with the carbonyl p orbitals. The planar geometry allows that alignment; twisting about C–N disrupts it. The charge-separated contributor helps explain a real rotational barrier even though the neutral contributor has greater weight.'
+    ],
+    question:'Both methylamine and acetamide can be drawn with a single C–N bond. In which molecule would twisting the C–N bond by a quarter turn interrupt conjugation with a carbonyl?',
+    answer:'Acetamide. At that twist the nitrogen lone-pair orbital loses overlap with the carbonyl π system. In methylamine the adjacent methyl carbon has no carbonyl p orbital for the lone pair to overlap with. Identical bond symbols in one drawing need not mean identical rotational barriers.',
+    pitfall:'The contributor containing C=N is not a second amide molecule you could separate. Nor does the barrier mean that C–N rotation is impossible.'
+  },
+  {
+    id:'foundations-allyl-charge', area:'Foundations', title:'Where is the charge in an allyl cation?',
+    keywords:'resonance allylic carbocation delocalisation delocalization', example:{id:'allyl-cation',name:'Allyl cation'},
+    concepts:[
+      'Number the three carbons of CH₂=CH–CH₂⁺ from left to right. The last carbon has an empty p orbital. Moving the π pair from C1–C2 to C2–C3 fills that end and leaves the empty orbital at C1 in the other drawing; no C–H bond moves.',
+      'The two terminal CH₂ groups play equivalent roles in this unsubstituted ion. The drawings place a positive formal charge at either end, not one whole positive charge at each end. The total charge is +1.'
+    ],
+    question:'If C1 were labelled with carbon-13, where would the label go in the drawing with a C2=C3 bond? Would it have to move with the π bond?',
+    answer:'The label remains at C1, now the singly bonded terminal carbon bearing the formal positive charge in that drawing. The C1–C2 and C2–C3 connections remain. Using an isotope label as a bookmark separates tracking a particular nucleus from tracking where we draw electrons.',
+    pitfall:'Do not place the plus sign on C2 while leaving all other bonds unchanged. Check the number of bonds at each carbon after moving the electron pair.'
+  },
+  {
+    id:'foundations-bicarbonate', area:'Foundations', title:'Which oxygens share charge in bicarbonate?',
+    keywords:'resonance hydrogen carbonate bicarbonate protonation equivalent oxygen', example:{id:'bicarbonate',name:'Bicarbonate'},
+    concepts:[
+      'In HCO₃⁻ one oxygen bears hydrogen. Mark that O–H bond before drawing any electrons. The other two oxygens can exchange the drawn C=O and C–O⁻ positions while the O–H group stays exactly where it was.',
+      'Those two major contributors are equivalent for the isolated ion. This differs from carbonate, CO₃²⁻, which has no O–H group and three equivalent choices for its drawn C=O bond. Count chemically distinct oxygen sites, not just oxygen atoms.'
+    ],
+    question:'A third drawing of bicarbonate keeps H on the same oxygen but gives that oxygen the C=O bond. What formal charges would be required? Is it equivalent to either major contributor?',
+    answer:'The oxygen bonded to both H and C by three bonds in total would be +1. The other two oxygens, each singly bonded only to C, would each be −1. The sum is still −1, but the extra charge separation makes this a minor contributor, not a third equivalent major drawing.',
+    pitfall:'Moving H to a different oxygen may exchange the roles of two nuclei, but it is a proton transfer, not another contributor of the fixed structure.'
+  },
+  {
+    id:'foundations-nitro-charges', area:'Foundations', title:'Why does nitromethane need two formal charges?',
+    keywords:'resonance nitro group octet formal charge nitromethane', example:{id:'nitromethane',name:'Nitromethane'},
+    concepts:[
+      'Nitromethane is neutral, but its usual octet drawing is CH₃–N⁺(=O)–O⁻. Nitrogen has four bonds and no lone pair. The singly bonded oxygen has three lone pairs. Their formal charges cancel; the double-bonded oxygen and methyl group are neutral.',
+      'To obtain an equivalent contributor, use a lone pair on O⁻ for a π bond to N and move the old N=O π pair to the other oxygen. Only the location of the negative formal charge changes; nitrogen stays positive.'
+    ],
+    question:'A sketch removes both charge symbols by drawing two N=O bonds alongside the C–N bond. Count the electrons around nitrogen. Why is that not an acceptable neutral alternative?',
+    answer:'Five bonding pairs would put ten electrons around this second-period nitrogen. Instead draw one N=O and one N–O in each contributor, giving N an octet and preserving the neutral molecule through opposite formal charges. Either oxygen can take the single bond.',
+    pitfall:'A neutral molecular formula fixes the sum of the formal charges, not the charge on each individual atom.'
   }
 );

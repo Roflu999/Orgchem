@@ -15,14 +15,19 @@
     return {text, kind};
   }
 
-  function local(request) {
+  function local(request, {maxAtoms = Infinity} = {}) {
     if (!request) return null;
     try {
-      return request.kind === 'name' ? root.Chem.resolveName(request.text)
-        : root.Chem.describe(root.Chem.readSmiles(request.text));
+      if (request.kind === 'name') {
+        const record = root.Chem.resolveName(request.text);
+        return record.atoms.length <= maxAtoms ? record : null;
+      }
+      // readSmiles folds explicit hydrogens; reject oversized graphs before canonicalization.
+      const graph = root.Chem.readSmiles(request.text);
+      return graph.atoms.length <= maxAtoms ? root.Chem.describe(graph) : null;
     } catch (_) { return null; } // In particular, do NOT strip @, /, \\, charge or isotope syntax.
   }
-  const preview = text => local(input(text));
+  const preview = (text, options) => local(input(text), options);
 
   const abortError = () => Object.assign(Error('Model input cancelled.'), {name: 'AbortError'});
   function check(signal) { if (signal?.aborted) throw abortError(); }

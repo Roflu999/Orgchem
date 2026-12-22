@@ -54,7 +54,7 @@
       let stage;
       try {
         if (!smiles) throw Error('No SMILES supplied.');
-        const record = await root.ReactionInput.parse('smiles:' + smiles, {signal:controller.signal});
+        const record = input.record ?? await root.ReactionInput.parse('smiles:' + smiles, {signal:controller.signal});
         if (!current()) return;
         // Route captions identify a particular plate, not just the parsed molecule.
         if ((!customCaptions || !input.label) && record.knownName && record.name) name.textContent = record.name;

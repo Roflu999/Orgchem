@@ -36,7 +36,7 @@ class APITests(unittest.TestCase):
             self.assertEqual(self.client.get(path).status_code,200)
         for asset in ('university-foundations.js', 'university-reactivity.js', 'university-analysis.js',
                       'university-methods.js', 'university-reference.js', 'resonance.js', 'comparison-mirrors.js', 'model-comparisons.js', 'comparison-locales.js',
-                      'comparison.css', 'workspace-file.js', 'reaction-sites.js', 'reaction-extension.js',
+                      'studio.css', 'model-kit.js', 'comparison.css', 'workspace-file.js', 'reaction-sites.js', 'reaction-extension.js',
                       'reaction-guide.js', 'reaction-learning-ui.js', 'reaction-input.js', 'reaction-plates.js',
                       'plate-chemistry.js', 'plate-viewer.js', 'plate-viewer.css', 'reaction-plates.css',
                       'plate-history.js', 'plate-comparison.js', 'plate-comparison.css'):
@@ -45,12 +45,13 @@ class APITests(unittest.TestCase):
         for path in ['/requirements.txt','/backend/chemistry_service.py','/.venv/pyvenv.cfg','/../README.md']:
             self.assertEqual(self.client.get(path).status_code,404)
 
-    def test_downloadable_ethanol_workspace(self):
-        name = 'ethanol-routes.orgchem.json'
-        response = self.client.get('/' + name)
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.headers['content-type'].split(';')[0], 'application/json')
-        self.assertEqual(response.content, (ROOT / name).read_bytes())
+    def test_downloadable_workspaces(self):
+        for name in ('ethanol-routes.orgchem.json', 'bromoethane-fork.orgchem.json'):
+            with self.subTest(name=name):
+                response = self.client.get('/' + name)
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.headers['content-type'].split(';')[0], 'application/json')
+                self.assertEqual(response.content, (ROOT / name).read_bytes())
         self.assertEqual(self.client.get('/other-routes.orgchem.json').status_code, 404)
 
     def test_localized_interface_assets_and_branding(self):

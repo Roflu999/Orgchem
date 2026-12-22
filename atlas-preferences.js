@@ -1,12 +1,14 @@
 /* Per-viewer display preferences and keyboard access. No molecule data is persisted. */
 (function(root){
   'use strict';
-  const defaults=Object.freeze({language:'en',theme:'system',textSize:'normal',contrast:false,reduceMotion:false});
+  const defaults=Object.freeze({language:'en',theme:'system',texture:'dots',modelStyle:'standard',textSize:'normal',contrast:false,reduceMotion:false});
   const storageKey='bond-atlas.preferences.v1';
   function validate(raw){
     const value=raw&&typeof raw==='object'?raw:{};
     return {language:['en','es','fr','zh-Hans','ar','de'].includes(value.language)?value.language:'en',
       theme:['system','light','dark'].includes(value.theme)?value.theme:'system',
+      texture:['dots','grid','plain'].includes(value.texture)?value.texture:defaults.texture,
+      modelStyle:['standard','fine','bold'].includes(value.modelStyle)?value.modelStyle:defaults.modelStyle,
       textSize:['normal','large','xlarge'].includes(value.textSize)?value.textSize:'normal',
       contrast:value.contrast===true,reduceMotion:value.reduceMotion===true};
   }
@@ -19,6 +21,7 @@
   function attribute(name,value){if(value===null){if(doc.documentElement.hasAttribute(name))doc.documentElement.removeAttribute(name);}else if(doc.documentElement.getAttribute(name)!==value)doc.documentElement.setAttribute(name,value);}
   function appearance(){
     attribute('data-theme',prefs.theme==='system'?null:prefs.theme);
+    attribute('data-texture',prefs.texture);attribute('data-model-style',prefs.modelStyle);
     attribute('data-text-size',prefs.textSize);attribute('data-contrast',prefs.contrast?'high':'normal');attribute('data-motion',reduced()?'reduce':'full');
     if(reduced())root.BondAtlas?.stopRotation();
     const spin=$('rotate-button');if(spin){spin.disabled=reduced();spin.setAttribute('aria-disabled',String(reduced()));}
@@ -32,17 +35,18 @@
     (root.requestAnimationFrame||setTimeout)(()=>{previous.forEach(([el,live])=>live===null?el.removeAttribute('aria-live'):el.setAttribute('aria-live',live));announce('prefs.languageChanged');});
   }
   function sync(){
-    const map={theme:'preference-theme',textSize:'preference-text-size',contrast:'preference-contrast',reduceMotion:'preference-motion',language:'language-select'};
+    const map={texture:'preference-texture',modelStyle:'preference-model-style',theme:'preference-theme',textSize:'preference-text-size',contrast:'preference-contrast',reduceMotion:'preference-motion',language:'language-select'};
     Object.entries(map).forEach(([key,id])=>{const el=$(id);if(el){if(typeof prefs[key]==='boolean')el.checked=prefs[key];else el.value=prefs[key];}});
   }
   function update(key,value){
     const old=prefs;prefs=validate({...prefs,[key]:value});
     if(old.language!==prefs.language)setLanguage(prefs.language);else announce('prefs.saved');
     appearance();sync();save();
-    doc.dispatchEvent(new CustomEvent('atlas:preferenceschange',{detail:{...prefs,reducedMotion:reduced()}}));
+    notify();
   }
+  function notify(){doc.dispatchEvent(new CustomEvent('atlas:preferenceschange',{detail:{...prefs,reducedMotion:reduced()}}));}
   I.setLocale(prefs.language);appearance();
-  root.AtlasPreferences={get value(){return {...prefs};},get reducedMotion(){return reduced();},set:update,reset(){prefs={...defaults};setLanguage('en');appearance();sync();save();}};
+  root.AtlasPreferences={get value(){return {...prefs};},get reducedMotion(){return reduced();},set:update,reset(){prefs={...defaults};setLanguage('en');appearance();sync();save();notify();}};
   motion?.addEventListener?.('change',appearance);
 
   // Bind explicitly named text leaves. Never replace a control or icon subtree.
@@ -139,6 +143,8 @@
       <p id="preferences-description" class="dialog-description" data-i18n="prefs.intro"></p><div class="preferences-grid">
       <label for="preference-theme"><span data-i18n="prefs.theme">Appearance</span><select id="preference-theme"><option value="system" data-i18n="prefs.system">Follow system</option><option value="light" data-i18n="prefs.light">Light</option><option value="dark" data-i18n="prefs.dark">Dark</option></select></label>
       <label for="preference-text-size"><span data-i18n="prefs.textSize">Text size</span><select id="preference-text-size"><option value="normal" data-i18n="prefs.normal">Standard</option><option value="large" data-i18n="prefs.large">Large</option><option value="xlarge" data-i18n="prefs.xlarge">Extra large</option></select></label>
+      <label for="preference-texture"><span data-i18n="prefs.texture">Canvas texture</span><select id="preference-texture"><option value="dots" data-i18n="prefs.dots">Dots</option><option value="grid" data-i18n="prefs.grid">Graph paper</option><option value="plain" data-i18n="prefs.plain">Plain</option></select></label>
+      <label for="preference-model-style"><span data-i18n="prefs.modelStyle">3D model style</span><select id="preference-model-style"><option value="standard" data-i18n="prefs.standard">Ball and stick</option><option value="fine" data-i18n="prefs.fine">Fine bonds</option><option value="bold" data-i18n="prefs.bold">Bold</option></select></label>
       <label class="preference-check"><input id="preference-contrast" type="checkbox"><span data-i18n="prefs.contrast">Higher contrast</span></label>
       <label class="preference-check"><input id="preference-motion" type="checkbox" aria-describedby="motion-preference-note"><span data-i18n="prefs.motion">Reduce motion</span></label></div>
       <p id="motion-preference-note" class="input-note" data-i18n="prefs.motionHint"></p><details class="keyboard-guide"><summary data-i18n="prefs.keyboard">Keyboard guide</summary><p data-i18n="prefs.viewerKeys"></p><p data-i18n="prefs.builderKeys"></p></details>
@@ -159,6 +165,8 @@
     const language=$('language-select');
     if(language){I.supportedLocales.forEach(info=>{const option=doc.createElement('option');option.value=info.code;option.lang=info.code;option.dir=info.dir;option.textContent=info.name;language.append(option);});language.addEventListener('change',()=>update('language',language.value));}
     $('preferences-button')?.addEventListener('click',()=>dialog.showModal());$('close-preferences').addEventListener('click',()=>dialog.close());
+    $('preference-texture').addEventListener('change',e=>update('texture',e.target.value));
+    $('preference-model-style').addEventListener('change',e=>update('modelStyle',e.target.value));
     $('preference-theme').addEventListener('change',e=>update('theme',e.target.value));$('preference-text-size').addEventListener('change',e=>update('textSize',e.target.value));
     $('preference-contrast').addEventListener('change',e=>update('contrast',e.target.checked));$('preference-motion').addEventListener('change',e=>update('reduceMotion',e.target.checked));
     $('reset-preferences').addEventListener('click',()=>root.AtlasPreferences.reset());

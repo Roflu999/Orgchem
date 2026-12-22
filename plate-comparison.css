@@ -7,8 +7,7 @@
 .plate-comparison-drawing { margin-block-start:auto; flex-shrink:0; }
 .plate-comparison figcaption { display:grid; gap:.15rem; margin-block-end:.35rem; font-size:.875rem; }
 .plate-comparison-side { color:var(--muted); font:600 .75rem var(--mono); }
-/* Use the atlas paper palette so the baked-in SVG ink stays legible across theme changes. */
-.plate-comparison-drawing { --ink:var(--paper-ink,#172538); height:8rem; background:var(--paper,#fff); border:1px solid var(--line); border-radius:.4rem; }
+.plate-comparison-drawing { height:8rem; background:var(--stage); border:1px solid var(--line); border-radius:.4rem; }
 .plate-comparison-drawing[hidden] { display:none; }
 .plate-comparison-note,.plate-comparison code { font-size:.8125rem; color:var(--muted); }
 .plate-comparison-explanation { margin-block-start:.45rem; font-size:.875rem; }

@@ -107,6 +107,7 @@
   function saveBlob(blob,filename){
     const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=filename;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
   }
+  app.saveBlob=saveBlob;
   async function downloadPNG(){
     const {isomers}=selectedExport(),iso=isomers[0],canvas=document.createElement('canvas');
     canvas.style.width=(iso.atoms.length>24?2400:1400)+'px';canvas.style.height='1000px';canvas.style.position='absolute';canvas.style.left='-10000px';canvas.setAttribute('aria-hidden','true');document.body.append(canvas);

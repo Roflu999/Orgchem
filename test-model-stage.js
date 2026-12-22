@@ -9,6 +9,12 @@ require('./molecule-record.js'); require('./model-stage.js');
 function fixture() {
   const win = new EventTarget(), doc = {defaultView:win}, dims = {width:640,height:320};
   let observer, viewer, count = 0, bodyEvents = 0;
+  doc.documentElement={dataset:{}};
+  win.MutationObserver=class {
+    constructor(callback){this.callback=callback;}
+    observe(target){target.restyle=this.callback;}
+    disconnect(){delete doc.documentElement.restyle;}
+  };
   class El extends EventTarget {
     constructor() { super(); this.children=[]; this.style={}; this.ownerDocument=doc; }
     get clientWidth() { return dims.width; }
@@ -125,5 +131,24 @@ function fitAndScale(f,rows) {
   f.win.$3Dmol.createViewer=()=>{throw Error('context creation failed');};
   f.dims.width=0;assert.throws(()=>f.stage.draw3D([small]),/WebGL.*context creation failed/);assert.equal(grid.children.length,2);
   f.stage.destroy();
+}
+{
+  const f=fixture(), html=f.doc.documentElement;
+  f.stage.draw3D([big]);f.stage.focusAtom(1);f.stage.zoom(1.5);
+  const view=f.viewer.getView(), models=f.viewer.models;
+  for(const [style,rod,atom,h] of [['fine',.065,.26,.15],['bold',.145,.46,.27],['standard',.11,.36,.2]]){
+    html.dataset.modelStyle=style;f.viewer.styles=[];html.restyle();
+    const [,normal,hydrogen,mark]=f.viewer.styles;
+    assert.equal(normal.style.stick.radius,rod);assert.equal(normal.style.sphere.radius,atom);
+    assert.equal(hydrogen.style.sphere.radius,h);assert(mark.style.sphere.radius>atom);
+    assert.equal(mark.selection.index,1);assert.equal(f.viewer.models,models);assert.deepEqual(f.viewer.getView(),view);
+  }
+  f.stage.draw2D([small]);f.stage.zoom(1.5);
+  const grid=f.host.children[0].children[1],image=grid.children[0];
+  html.restyle([{attributeName:'data-model-style'}]);assert.equal(grid.children[0],image);
+  html.restyle([{attributeName:'data-theme'}]);assert.notEqual(grid.children[0],image);
+  assert.equal(grid.style.transform,'scale(1.5)');
+  f.stage.destroy();assert(!html.restyle);
+  console.log('PASS restyling keeps shared scale, zoom, selected atom and camera intact');
 }
 console.log('Model stage: rigid translations, shared orthographic size, camera fit, stereo depictions, hidden resize and teardown passed.');

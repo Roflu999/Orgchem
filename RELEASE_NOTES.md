@@ -1,4 +1,20 @@
-# v3.8.0: University organic chemistry, resonance and reaction routes
+# v3.10.0: Model kit, study sheets and a refreshed workspace
+
+- **Model workspace → Model kit** adds 11 rotatable teaching models, from methane to benzene. Follow the bonds with a mouse, touch or arrow keys, switch between Satin, Enamel and Ink, turn on atom labels and check a prediction with **Show reasoning**. The English lessons and illustrations work after loading without WebGL, RDKit or internet access. These are illustrative shapes, not verified conformers or stereo assignments.
+- **Build model** from a copy of a workspace row or a locally supported name or neutral SMILES (up to 100 characters and 12 non-hydrogen atoms). **Download SVG** saves the current illustration as `orgchem-model.svg`. **Print study sheet** includes the reasoning only when expanded. Neither action replaces desk models, plates or history. Kit state is not written to workspace files.
+- **Display & accessibility** adds **Canvas texture** (Dots, Graph paper or Plain) and **3D model style** (Ball and stick, Fine bonds or Bold). These are browser preferences, independent of the workspace format. Higher contrast hides patterns. The WebGL styles do not change coordinates or measurements; generating verified 3D shapes still requires the chemistry service.
+- The workspace has a clearer tool rail, larger 2D drawings, more distinct molecule rows and responsive dialogs. Changing the colour theme no longer resets desk zoom; open plate drawings now follow the theme too. Resetting preferences notifies active views.
+- Resonance drawings now use the available width rather than icon sizing. Formal charges in these drawings and university readings no longer require a system font with superscript signs. Product and route comparisons reuse loaded structures after a disconnect. **What changed?** recognises locally rebuilt forks and checks the saved reagents, media, conditions and products before explaining the ethanol and bromoethane examples.
+- The opening views leave room for atom labels, including on the new staggered ethane model. Three optional walkthroughs and wiki articles cover the new tools. The five-step introduction and existing `.orgchem.json` files are unchanged.
+
+## v3.9.0: Explore a reaction fork and follow the electrons
+
+- **Explore the bromoethane fork** adds a downloadable five-plate workspace. Compare ethanol and ethene from the *same* bromoethane plate: both branches use hydroxide and heat, but one medium is water and the other ethanol. **What changed?** explains the favoured pathways without predicting product ratios. The example uses the existing workspace format; opening replaces models and plates, while reading, downloading and inspecting do not.
+- **Resonance structures** adds bicarbonate and nitromethane. All seven pairs still open side by side by default. Choose **Explore one drawing first** to consider where bonds and charges can move, then **Reveal contributor B** for the comparison and explanation. There is no score or saved answer.
+- **University organic chemistry** grows from 40 to 45 worked readings. Seven readings now open a matching resonance example on request. **Back to reading** returns to the same search, question and solution state. The new readings and drawings work without RDKit once the app is loaded.
+- The tutorial and wiki cover all three workflows. The five-step first visit, v3.8.0 ethanol example and v3.6.0 route controls remain available.
+
+## v3.8.0: University organic chemistry, resonance and reaction routes
 
 - **Model workspace → University organic chemistry** adds a searchable, offline reference with 40 worked problems across foundations, reactivity, analysis and synthesis, and methods and connections. Each topic includes a reasoned solution and a common pitfall. Its optional tutorial and wiki article explain how to search and try a problem without changing the workspace.
 

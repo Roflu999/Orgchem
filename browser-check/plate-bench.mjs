@@ -110,6 +110,23 @@ export async function checkPlates({w, el, select, until, downloadWorkspace}, fil
     el('plate-files').click();el('desk-redo').click();assert.deepEqual(w.ReactionPlates.capture(),origin);
     el('show-reagents').click();await inspectTrace();
     console.log('PASS: chronological oxidation trace, unchanged serialized workspace, removed intermediate, saved snapshot comparison, legacy open and combined file undo/redo');
+    // Start a fresh rack so both products inherit the very same bromoethane, not two copies.
+    el('plate-files').click();choose([JSON.stringify({...legacy,rows:[{id:1,input:'CCBr',visible:true,picked:false}]})]);
+    await until(()=>!cards().length,'reset the rack for the bromoethane fork');el('show-reagents').click();
+    await example(3);await collect();
+    select('plate-stock','hydroxide');select('plate-medium','ethanol');el('plate-create').click();
+    await until(()=>cards().length===4,'prepare ethanolic hydroxide');
+    select('plate-left','1');select('plate-right','4');assert.equal(el('plate-condition').value,'heat');
+    el('plate-preview').click();await collect();
+    const forkExport=await downloadWorkspace().text();
+    const forkURL=new URL('../bromoethane-fork.orgchem.json',import.meta.url);
+    assert.deepEqual(JSON.parse(await readFile(forkURL,'utf8')),JSON.parse(forkExport),'Bromoethane fork must match the export made via the plate controls');
+    // Reflux in the same medium is a different recorded setup, not the teaching fork.
+    select('plate-condition','reflux');el('plate-preview').click();const repeated=await collect();
+    const panel=repeated.querySelector('.plate-forks'), other=panel.querySelector('select');
+    other.value='5';panel.querySelector('summary').click();await until(()=>panel.querySelectorAll('img').length===2,'show the same-medium fork');
+    assert(!panel.querySelector('.plate-comparison-explanation'),'Two elimination paths must not show the substitution/elimination explanation');
+    console.log('PASS: prepared bromoethane fork matches a live export; same-medium comparison has no fork explanation');
     return;
   }
   const parents=await example(0);cards()[0].querySelector('button').click();

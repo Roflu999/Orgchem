@@ -12,12 +12,12 @@ for (const t of topics) {
 }
 const intro = topics.filter(t => t.firstRun);
 assert.deepEqual(intro.map(t=>t.id),['starter-pairs','model-list','model-geometry','edit-model','workspace-files']);
-const example = topics.find(t=>t.id === 'ethanol-routes');
-const filename = 'ethanol-routes.orgchem.json';
-assert.equal(example.title,'Explore the ethanol routes');
-assert.equal(example.since,'v3.8.0');
-assert.equal(example.download,filename);
-assert(fs.existsSync(require('node:path').join(__dirname,filename)), 'Missing example workspace');
+for (const [id,title,since] of [['ethanol-routes','Explore the ethanol routes','v3.8.0'],['bromoethane-fork','Explore the bromoethane fork','v3.9.0']]) {
+  const topic=topics.find(t=>t.id===id);
+  assert.equal(topic.title,title);assert.equal(topic.since,since);
+  assert.equal(topic.download,`${id}.orgchem.json`);
+  assert(fs.existsSync(require('node:path').join(__dirname,topic.download)), `Missing ${topic.download}`);
+}
 console.log(`PASS ${topics.length} unique, versioned wiki articles and walkthroughs`);
 async function checkDOM() {
   const {JSDOM} = require('./browser-check/node_modules/jsdom');
@@ -45,7 +45,8 @@ async function checkDOM() {
     function checkDownload(section,topic) {
       assert(!section.hidden);
       const links=section.querySelectorAll('a[download]');
-      if(topic!==example) { assert.equal(links.length,0); return; }
+      const filename=topic.download;
+      if(!filename) { assert.equal(links.length,0); return; }
       assert.equal(links.length,1);
       const [link]=links;
       assert.equal(link.getAttribute('href'),filename);
@@ -90,7 +91,8 @@ async function checkDOM() {
         const positions=fig=>[...fig.querySelectorAll('text')].map(t=>[t.getAttribute('x'),t.getAttribute('y')]);
         assert.deepEqual(positions(pair[0]),positions(pair[1]));
         for(const [i,fig] of pair.entries()) {
-          assert.equal([...fig.querySelectorAll('text')].map(t=>t.textContent).join(' '),[a,b][i]);
+          assert.equal([...fig.querySelectorAll('text')].map(t=>t.textContent).join(' '),[a,b][i].replaceAll('⁻','−').replaceAll('⁺','+'));
+          assert.equal(fig.querySelectorAll('tspan[dy="-6"]').length,([a,b][i].match(/[⁺⁻]/g)||[]).length);
           assert.equal(fig.querySelectorAll('line').length,lines);assert(fig.querySelector('svg').getAttribute('aria-label').includes(name));
           assert(fig.querySelector('figcaption').textContent.endsWith('net charge '+net));
         }
@@ -99,6 +101,10 @@ async function checkDOM() {
         assert.equal(...bonds.map(s=>s.replace(/single|double/g,'')),'The bonded atom pairs stay fixed');
         assert.deepEqual(chemState(),prior);
       }
+      const select=el('resonance-example');select.value='Bicarbonate';select.dispatchEvent(new w.Event('change'));
+      click('resonance-first');assert.equal(el('resonance-pair').querySelectorAll('figure').length,1);
+      click('resonance-reveal');assert.equal(el('resonance-pair').querySelectorAll('figure').length,2);
+      click('resonance-first');assert.deepEqual(chemState(),prior);
       click('about-button');
     }
     click('help-index');
@@ -106,7 +112,7 @@ async function checkDOM() {
     change('help-topic','university-reference');
     const library=w.OrgchemUniversity;
     assert.equal(new Set(library.map(t=>t.id)).size,library.length);
-    assert.equal(library.length,40);assert.equal(el('uni-area').options.length,5);
+    assert.equal(library.length,45);assert.equal(el('uni-area').options.length,5);
     for(const surface of ['wiki','walkthrough']) {
       if(surface==='walkthrough')click('help-walk');
       assert.equal(el(surface==='wiki'?'help-since':'help-version').textContent,'v3.8.0');dialog.close();
@@ -120,15 +126,92 @@ async function checkDOM() {
       assert.deepEqual(hits('IR'),ir);assert.deepEqual(hits('infrared'),ir);
       for(const [q,id] of [['mass spectrometry','analysis-mass-spectra'],['stereochemistry','foundations-stereochemistry'],['hybridisation','foundations-bonding'],['hybridization','foundations-bonding'],['kinetics','foundations-energy-control'],['nomenclature','naming-to-structure']]) assert(hits(q).includes(id),q);
       change('uni-area','Foundations');assert.deepEqual(hits('IR'),[]);
-      change('uni-area','');change('uni-query','','input');assert.equal(el('uni-topic').options.length,40);
+      change('uni-area','');change('uni-query','','input');assert.equal(el('uni-topic').options.length,library.length);
       for(const t of library){
         change('uni-topic',t.id);assert(!el('uni-reading').hidden && !el('uni-solution').open);
         assert.equal(el('uni-title').textContent,t.title);assert(t.concepts.length>=2 && t.concepts.every(p=>p.trim()));
-        for(const field of ['question','answer','pitfall'])assert(t[field].trim() && el('uni-'+field).textContent===t[field]);
+        for(const field of ['question','answer','pitfall']) {
+          const source=t[field], prose=el('uni-'+field);
+          assert(source.trim());assert.equal(prose.textContent,source.replaceAll('⁺','+').replaceAll('⁻','−'));
+          assert.equal(prose.querySelectorAll('sup').length,(source.match(/[⁺⁻]/g)||[]).length);
+        }
+        assert.equal(el('uni-concepts').querySelectorAll('sup').length,(t.concepts.join('').match(/[⁺⁻]/g)||[]).length);
       }
+      change('uni-query','bicarbonate','input');assert(!el('uni-example').hidden);
+      click('uni-example');assert.equal(el('resonance-example').value,'Bicarbonate');
+      click('uni-back');assert.equal(d.activeElement,el('uni-example'));assert.equal(el('uni-query').value,'bicarbonate');
       assert.deepEqual(chemState(),prior);click('about-button');
     }
-    console.log('PASS university reference: all 40 topics, filtering, worked answers and unchanged workspace via wiki and tutorial');
+    console.log(`PASS university reference: all ${library.length} topics, example round trip and unchanged workspace via wiki and tutorial`);
+    for(const id of ['model-kit','preferences-dialog']) {
+      const modal=el(id);
+      modal.showModal=()=>{modal.open=true;};modal.close=()=>{modal.open=false;};
+    }
+    const model=el('kit-model'), kit=el('model-kit');
+    const key=key=>model.dispatchEvent(new w.KeyboardEvent('keydown',{key,bubbles:true}));
+    let prints=0,downloads=0;
+    w.print=()=>{assert(kit.open);prints++;};
+    w.URL.createObjectURL=blob=>{assert.equal(blob.type,'image/svg+xml');return 'blob:kit';};
+    w.URL.revokeObjectURL=()=>{};
+    d.addEventListener('click',e=>{
+      if(e.target.download==='orgchem-model.svg'){e.preventDefault();downloads++;}
+    });
+    for(const surface of ['wiki','walkthrough']) {
+      for(const id of ['model-kit','study-sheet','canvas-texture']) {
+        click('help-index');change('help-topic',id);
+        if(surface==='walkthrough')click('help-walk');
+        const version=el(surface==='wiki'?'help-since':'help-version');
+        assert(!version.closest('section').hidden);assert.equal(version.textContent,'v3.10.0');
+        assert.deepEqual(chemState(),prior);dialog.close();
+        if(id==='canvas-texture') {
+          click('desk-in');const grid=d.querySelector('#desk-stage .model-stage-2d'),zoom=grid.style.transform;
+          click('preferences-button');change('preference-texture','grid');change('preference-model-style','fine');change('preference-theme','dark');
+          await Promise.resolve();assert.equal(grid.style.transform,zoom);
+          assert.equal(d.documentElement.dataset.texture,'grid');assert.equal(d.documentElement.dataset.modelStyle,'fine');
+          const stored=JSON.parse(w.localStorage.getItem('bond-atlas.preferences.v1'));
+          assert.equal(stored.texture,'grid');assert.equal(stored.modelStyle,'fine');
+          click('reset-preferences');assert.equal(el('preference-texture').value,'dots');assert.equal(el('preference-model-style').value,'standard');
+          click('close-preferences');click('desk-fit');
+        } else {
+          click('kit-open');assert(kit.open);
+          if(id==='model-kit') {
+            const examples=[...el('kit-example').options].filter(o=>o.value!=='custom');assert.equal(examples.length,11);
+            for(const example of examples) {
+              change('kit-example',example.value);const record=w.ModelInput.preview(example.value);
+              assert.equal(el('kit-name').textContent,example.textContent);
+              assert.equal(model.querySelectorAll('[data-element]').length,record.atoms.length+record.hydrogens.reduce((a,b)=>a+b));
+              assert(!el('kit-solution').open);assert(el('kit-answer').textContent);assert.doesNotMatch(model.innerHTML,/NaN|Infinity/);
+              const atoms=[...model.querySelectorAll('[data-element]')].map(group=>{
+                const [x,y]=group.getAttribute('transform').slice(10,-1).split(' ').map(Number);
+                return {x,y,r:Number(group.querySelector('circle').getAttribute('r'))};
+              });
+              for(const [i,a] of atoms.entries()) for(const b of atoms.slice(0,i))
+                assert(Math.hypot(a.x-b.x,a.y-b.y)>a.r+b.r,`${example.textContent}: overlapping atoms at reset`);
+            }
+            change('kit-example','CCO');change('kit-finish','enamel');assert(model.querySelector('ellipse'));
+            if(!el('kit-labels').checked)click('kit-labels');assert.equal(model.querySelectorAll('text').length,9);
+            const start=model.innerHTML;key('ArrowRight');assert.notEqual(model.innerHTML,start);key('Home');assert.equal(model.innerHTML,start);
+            el('kit-solution').querySelector('summary').click();assert(el('kit-solution').open);
+            change('kit-example','COC');assert(!el('kit-solution').open);change('kit-finish','ink');assert(!model.querySelector('ellipse'));
+          } else {
+            const row=el('kit-row').options[1].value;change('kit-row',row);assert.equal(el('kit-input').value,row);
+            const build=()=>el('kit-form').querySelector('button').click();build();assert.equal(el('kit-example').value,'custom');
+            change('kit-example','C1=CC=CC=C1');const benzene=model.innerHTML;
+            el('kit-input').value='cyclohexa-1,3,5-triene';build();assert.equal(el('kit-example').value,'custom');
+            assert.equal(model.innerHTML,benzene,'Equivalent benzene input uses the same planar model');
+            el('kit-input').value='CC(C)O';build();assert.equal(el('kit-name').textContent,'Propan-2-ol');
+            click('kit-print');click('kit-download');const good=model.innerHTML;
+            for(const invalid of ['C[C@H](F)Cl','[13CH3]CO','[O-]','C'.repeat(13),'C'+' '.repeat(100)]) {
+              el('kit-input').value=invalid;build();assert.match(el('kit-error').textContent,/unchanged/);assert.equal(model.innerHTML,good);
+            }
+          }
+          click('kit-close');assert(!kit.open);
+        }
+        assert.deepEqual(chemState(),prior);click('about-button');
+      }
+    }
+    assert.equal(prints,2);assert.equal(downloads,2);
+    console.log('PASS v3.10.0 wiki and tutorial: 11 study models, custom input, SVG, print, texture and unchanged desk and rack');
     click('help-index');click('help-scope'); assert(!dialog.open && el('coverage').open);
     console.log('PASS first visit, resume, replay, wiki, topic walkthroughs, native example downloads, workspace preservation and scope');
   } finally {dom.window.close();}

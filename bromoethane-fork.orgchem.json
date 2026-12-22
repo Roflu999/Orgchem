@@ -1,0 +1,132 @@
+{
+  "format": "orgchem-workspace",
+  "version": 2,
+  "view": {
+    "mode": "2d",
+    "benzene": "kekuleA"
+  },
+  "rows": [
+    {
+      "id": 1,
+      "input": "CCBr",
+      "visible": true,
+      "picked": false
+    }
+  ],
+  "bench": {
+    "plates": [
+      {
+        "id": "1",
+        "role": "substrate",
+        "label": "bromoethane",
+        "smiles": "CCBr",
+        "stockId": "",
+        "medium": "",
+        "catalyst": "",
+        "history": null
+      },
+      {
+        "id": "2",
+        "role": "reagent",
+        "label": "Sodium hydroxide",
+        "smiles": "[Na+].[OH-]",
+        "stockId": "hydroxide",
+        "medium": "water",
+        "catalyst": "",
+        "history": null
+      },
+      {
+        "id": "3",
+        "role": "substrate",
+        "label": "Ethanol",
+        "smiles": "CCO",
+        "stockId": "",
+        "medium": "",
+        "catalyst": "",
+        "history": {
+          "parents": [
+            {
+              "id": "1",
+              "role": "substrate",
+              "label": "bromoethane",
+              "smiles": "CCBr",
+              "stockId": "",
+              "medium": "",
+              "catalyst": ""
+            },
+            {
+              "id": "2",
+              "role": "reagent",
+              "label": "Sodium hydroxide",
+              "smiles": "[Na+].[OH-]",
+              "stockId": "hydroxide",
+              "medium": "water",
+              "catalyst": ""
+            }
+          ],
+          "pathway": "hydroxide-sn2",
+          "label": "Aqueous substitution",
+          "condition": "heat",
+          "branch": {
+            "index": 0,
+            "label": "Alcohol: CCO",
+            "sites": "Parent site: C2-Br3"
+          }
+        }
+      },
+      {
+        "id": "4",
+        "role": "reagent",
+        "label": "Sodium hydroxide",
+        "smiles": "[Na+].[OH-]",
+        "stockId": "hydroxide",
+        "medium": "ethanol",
+        "catalyst": "",
+        "history": null
+      },
+      {
+        "id": "5",
+        "role": "substrate",
+        "label": "C=C",
+        "smiles": "C=C",
+        "stockId": "",
+        "medium": "",
+        "catalyst": "",
+        "history": {
+          "parents": [
+            {
+              "id": "1",
+              "role": "substrate",
+              "label": "bromoethane",
+              "smiles": "CCBr",
+              "stockId": "",
+              "medium": "",
+              "catalyst": ""
+            },
+            {
+              "id": "4",
+              "role": "reagent",
+              "label": "Sodium hydroxide",
+              "smiles": "[Na+].[OH-]",
+              "stockId": "hydroxide",
+              "medium": "ethanol",
+              "catalyst": ""
+            }
+          ],
+          "pathway": "haloalkane-elimination",
+          "label": "Ethanolic elimination",
+          "condition": "heat",
+          "branch": {
+            "index": 0,
+            "label": "Alkene: C=C",
+            "sites": "Parent site: C2-Br3, beta H on C1"
+          }
+        }
+      }
+    ],
+    "serial": 5,
+    "left": "1",
+    "right": "4",
+    "condition": "heat"
+  }
+}

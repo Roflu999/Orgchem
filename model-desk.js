@@ -257,7 +257,6 @@
   $('desk-add').addEventListener('click',()=>add());$('desk-2d').addEventListener('click',()=>setMode('2d'));$('desk-3d').addEventListener('click',()=>setMode('3d'));
   $('desk-fit').addEventListener('click',()=>stage.fit());$('desk-in').addEventListener('click',()=>stage.zoom(1.2));$('desk-out').addEventListener('click',()=>stage.zoom(1/1.2));
   document.addEventListener('atlas:localechange',()=>{for(const row of rows)updateMeasure(row);});
-  const themeChange=()=>draw(true);new MutationObserver(themeChange).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-contrast']});matchMedia('(prefers-color-scheme: dark)').addEventListener('change',themeChange);
   $('desk-all').addEventListener('change',e=>{for(const r of rows)r.pick.checked=e.target.checked;listControls();draw();});
   $('desk-remove-picked').addEventListener('click',()=>removeRows(rows.filter(r=>r.pick.checked)));
   $('desk-undo').addEventListener('click',()=>travel(false));$('desk-redo').addEventListener('click',()=>travel(true));
@@ -289,5 +288,5 @@
     installRows({view:{...currentView(),mode:'2d'},rows:inputs.map((input,i)=>({id:i+1,input,visible:true,picked:true}))});
   });
   root.BenzeneView.setup($('desk-benz'),()=>draw(true));
-  root.ModelDesk={setActive,updateApply,suspendEditor:()=>closeEditor(true)};setActive(root.BondAtlas.state.labView==='models');
+  root.ModelDesk={setActive,updateApply,kitRows:()=>captureRows().rows,suspendEditor:()=>closeEditor(true)};setActive(root.BondAtlas.state.labView==='models');
 })(window);

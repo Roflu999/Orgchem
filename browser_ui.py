@@ -8,6 +8,7 @@ import os
 import re
 from pathlib import Path
 from urllib.parse import urlparse
+from xml.etree import ElementTree
 from playwright.sync_api import sync_playwright, expect
 
 LOCALES = ('en', 'es', 'fr', 'zh-Hans', 'ar', 'de')
@@ -82,7 +83,7 @@ def preferences(page, **values):
     page.locator('#preferences-button').click()
     expect(page.locator('#preferences-dialog')).to_be_visible()
     for name, value in values.items():
-        locator = page.locator({'theme':'#preference-theme','text':'#preference-text-size','contrast':'#preference-contrast','motion':'#preference-motion'}[name])
+        locator = page.locator({'theme':'#preference-theme','texture':'#preference-texture','modelStyle':'#preference-model-style','text':'#preference-text-size','contrast':'#preference-contrast','motion':'#preference-motion'}[name])
         if isinstance(value, bool):
             locator.set_checked(value)
         else:
@@ -90,6 +91,40 @@ def preferences(page, **values):
     page.locator('#close-preferences').click()
     expect(page.locator('#preferences-dialog')).to_be_hidden()
     expect(page.locator('#preferences-button')).to_be_focused()
+
+
+def model_kit(page):
+    """The local kit works before the browser has created a WebGL context."""
+    page.locator('#kit-open').click()
+    model = page.locator('#kit-model')
+    page.locator('#kit-finish').select_option('enamel')
+    page.locator('#kit-labels').check()
+    page.locator('#kit-example').select_option('C=C')
+    expect(model.locator('text')).to_have_count(6)
+    start = model.inner_html()
+    model.press('ArrowRight')
+    assert start != model.inner_html()
+    model.press('Home')
+    assert start == model.inner_html()
+    with page.expect_download() as event:
+        page.locator('#kit-download').click()
+    assert event.value.suggested_filename == 'orgchem-model.svg'
+    image = ElementTree.parse(event.value.path()).getroot()
+    assert image.tag == '{http://www.w3.org/2000/svg}svg'
+    assert len(image.findall('.//*[@data-element]')) == 6
+    assert not image.findall('.//*[@href]')
+    page.emulate_media(media='print')
+    expect(page.locator('#main-content')).to_be_hidden()
+    expect(page.locator('#kit-question')).to_be_visible()
+    expect(page.locator('#kit-answer')).to_be_hidden()
+    page.emulate_media(media='null')
+    page.locator('#kit-solution summary').click()
+    page.emulate_media(media='print')
+    expect(page.locator('#kit-answer')).to_be_visible()
+    page.emulate_media(media='null')
+    page.keyboard.press('Escape')
+    expect(page.locator('#kit-open')).to_be_focused()
+    print('PASS model kit keyboard rotation, standalone SVG, worksheet and answer sheet', flush=True)
 
 
 def workspace_file_round_trip(page):
@@ -189,6 +224,18 @@ def plate_workspace(page):
     key('#uni-solution > summary')
     expect(page.locator('#uni-answer')).to_be_visible()
     assert not semantics(page)['overflow']
+    page.locator('#uni-query').fill('bicarbonate')
+    key('#uni-example')
+    expect(page.locator('#resonance-example')).to_be_focused()
+    page.locator('#resonance-first').press('Space')
+    expect(page.locator('#resonance-pair figure')).to_have_count(1)
+    assert page.locator('#resonance-pair svg').bounding_box()['height'] > 100
+    key('#resonance-reveal')
+    expect(page.locator('#resonance-pair figure')).to_have_count(2)
+    assert not semantics(page)['overflow']
+    key('#uni-back')
+    expect(page.locator('#uni-example')).to_be_focused()
+    expect(page.locator('#uni-query')).to_have_value('bicarbonate')
     key('#university-reference > summary')
     key('#show-reagents')
     key('#plate-lab > summary')
@@ -267,7 +314,31 @@ def plate_workspace(page):
         expect(cards).to_have_count(4 if partial else 5)
         key('#show-reagents')
         inspect_trace(partial)
-    print(f'PASS keyboard plate comparisons, oxidation trace, file reload, removal and undo/redo at {page.viewport_size["width"]}px', flush=True)
+    name = 'bromoethane-fork.orgchem.json'
+    key('#about-button')
+    key('#help-index')
+    page.locator('#help-topic').select_option('bromoethane-fork')
+    with page.expect_download() as event:
+        page.get_by_role('link', name='Download ' + name).press('Enter')
+    sample = event.value
+    assert sample.suggested_filename == name and sample.path().read_bytes() == Path(__file__).with_name(name).read_bytes()
+    page.keyboard.press('Escape')
+    key('#plate-files')
+    page.locator('#desk-file-input').set_input_files(sample.path())
+    expect(cards.nth(0)).to_contain_text(re.compile('bromoethane', re.I))
+    key('#show-reagents')
+    fork = cards.nth(2).locator('.plate-forks')
+    fork.locator(':scope > summary').press('Enter')
+    expect(fork.locator('figcaption')).to_have_count(2)
+    preferences(page, theme='dark')
+    drawing = fork.locator('.plate-comparison-drawing').first
+    assert drawing.evaluate('''el => getComputedStyle(el).getPropertyValue('--ink').trim() ===
+        getComputedStyle(document.documentElement).getPropertyValue('--ink').trim()''')
+    preferences(page, theme='system')
+    fork.get_by_text('What changed?', exact=True).press('Enter')
+    expect(fork.locator('.plate-comparison details p')).to_be_visible()
+    assert not semantics(page)['overflow']
+    print(f'PASS linked reading, resonance reveal, native workspace downloads, route comparisons and undo/redo at {page.viewport_size["width"]}px', flush=True)
 
 
 def reaction_phone(page, captures=None):
@@ -352,6 +423,7 @@ def main():
             expect(page.locator('#help-prev')).to_be_disabled()
             page.locator('#help-guide button[type="submit"]').click()
             expect(opener).to_be_focused()
+            model_kit(page)
             workspace_file_round_trip(page)
             page.locator('#show-stereo').click()
             expect(page.locator('#language-select option')).to_have_count(6)
@@ -411,7 +483,7 @@ def main():
             expect(page.locator('#rotate-button')).to_be_disabled()
             assert page.evaluate('getComputedStyle(document.querySelector(".spinner")).animationName')=='none'
             assert page.evaluate('parseFloat(getComputedStyle(document.documentElement).fontSize)')>=20
-            preferences(page,theme='light',contrast=False,text='normal')
+            preferences(page,theme='light',contrast=False,text='normal',texture='grid',modelStyle='fine')
             page.locator('#preferences-button').click()
             for _ in range(12):
                 page.keyboard.press('Tab')
@@ -420,7 +492,8 @@ def main():
             expect(page.locator('#preferences-dialog')).to_be_hidden()
             expect(page.locator('#preferences-button')).to_be_focused()
             stored=page.evaluate('JSON.parse(localStorage.getItem("bond-atlas.preferences.v1"))')
-            assert set(stored)=={'language','theme','textSize','contrast','reduceMotion'},stored
+            assert set(stored)=={'language','theme','textSize','contrast','reduceMotion','texture','modelStyle'},stored
+            assert stored['texture']=='grid' and stored['modelStyle']=='fine'
             print('PASS RTL tabs, keyboard camera, dialog focus, larger text, contrast and reduced motion',flush=True)
             # Delay an actual conformer result, switch languages, then permit its
             # original calculation to commit without cancellation/reinitialization.

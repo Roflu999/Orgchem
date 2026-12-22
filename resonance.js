@@ -12,7 +12,11 @@
     {name:'Allyl cation', atoms:['CH₂','CH','CH₂'], xy:[[36,88],[105,52],[174,88]], edges:[[0,1],[1,2]], doubles:[[0],[1]], charges:[{2:1},{0:1}],
       note:'The π pair can be drawn at either end of this three-carbon unit. The two terminal CH₂ groups are equivalent and share the positive charge. No hydrogen changes carbon.'},
     {name:'Benzene', atoms:Array(6).fill('CH'), xy:[[105,18],[158,44],[158,102],[105,132],[52,102],[52,44]], edges:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,0]], doubles:[[0,2,4],[1,3,5]], charges:[{},{}],
-      note:'The two equivalent Kekulé drawings place three π bonds on alternating edges. The six π electrons are delocalized around one ring with six equivalent C–C bonds. Unlike cyclohexene, benzene has no single localized C=C bond.'}
+      note:'The two equivalent Kekulé drawings place three π bonds on alternating edges. The six π electrons are delocalized around one ring with six equivalent C–C bonds. Unlike cyclohexene, benzene has no single localized C=C bond.'},
+    {name:'Bicarbonate', atoms:['HO','C','O','O'], xy:branch, edges:fork, doubles:[[1],[2]], charges:[{3:-1},{2:-1}],
+      note:'Look at the oxygen bearing hydrogen: its C–O bond stays single in both drawings. The other two oxygens trade the drawn double bond and negative charge. These two major contributors are equivalent. Moving the hydrogen would instead break and form bonds to a nucleus; that is not resonance.'},
+    {name:'Nitromethane', atoms:['CH₃','N','O','O'], xy:branch, edges:fork, doubles:[[1],[2]], charges:[{1:1,3:-1},{1:1,2:-1}],
+      note:'The nitrogen retains a positive formal charge. Either oxygen can carry the negative formal charge when the N=O π bond is drawn to the other oxygen. The two drawings contribute equally, so the N–O bonds are equivalent. The whole molecule is neutral in both drawings; drawing two N=O bonds as well as N–C would give nitrogen too many electrons.'}
   ];
   const picker=document.getElementById('resonance-example'), pair=document.getElementById('resonance-pair');
   function svgNode(tag,attrs){
@@ -38,17 +42,45 @@
     });
     atoms.forEach((a,i)=>{
       const [x,y]=xy[i], label=svgNode('text',{x,y,'text-anchor':'middle','dominant-baseline':'central'});
-      label.textContent=a+(charge[i]===1?'⁺':charge[i]===-1?'⁻':'');svg.append(label);
+      label.textContent=a;
+      // The bundled fonts include + and − but not the superscript codepoints.
+      if (charge[i]) {
+        const sign=svgNode('tspan',{dy:-6,'font-size':13,'stroke-width':3});
+        sign.textContent=charge[i]>0?'+':'−';
+        label.append(sign);
+      }
+      svg.append(label);
     });
     const fig=document.createElement('figure'),caption=document.createElement('figcaption');
     caption.textContent=`Contributor ${letter} · net charge ${chargeText(totals)}`;fig.append(svg,caption);return fig;
   }
+  const first=document.getElementById('resonance-first'), reveal=document.getElementById('resonance-reveal'), note=document.getElementById('resonance-note');
+  const ids=new Map(examples.map(e=>[e.name.toLowerCase().replace(/ /g,'-'),e]));
+  let revealed=false;
   function show(){
-    const example=examples[picker.selectedIndex],arrow=document.createElement('span');
-    arrow.className='resonance-arrow';arrow.setAttribute('aria-hidden','true');arrow.textContent='↔';
-    pair.replaceChildren(drawing(example,0),arrow,drawing(example,1));
-    document.getElementById('resonance-note').textContent=example.note;
+    const example=examples[picker.selectedIndex], both=!first.checked || revealed;
+    pair.replaceChildren(drawing(example,0));
+    if(both){
+      const arrow=document.createElement('span');
+      arrow.className='resonance-arrow';arrow.setAttribute('aria-hidden','true');arrow.textContent='↔';
+      pair.append(arrow,drawing(example,1));
+    }
+    reveal.hidden=!first.checked;
+    reveal.setAttribute('aria-expanded',String(both));
+    reveal.textContent=revealed?'Hide contributor B again':'Reveal contributor B';
+    note.textContent=both?example.note:'Keep every atom and hydrogen in place. Where else could you draw a π bond? Which formal charges, if any, would change?';
   }
+  function reset(){revealed=false;show();}
   for(const {name} of examples)picker.add(new Option(name,name));
-  picker.addEventListener('change',show);show();
+  picker.addEventListener('change',reset);
+  first.addEventListener('change',reset);
+  reveal.addEventListener('click',()=>{revealed=!revealed;show();});
+  window.AtlasResonance=Object.freeze({openExample(id){
+    const example=ids.get(id);
+    if(!example)return false;
+    picker.value=example.name;first.checked=false;reset();
+    document.getElementById('desk-resonance').open=true;
+    picker.focus();return true;
+  }});
+  show();
 })();

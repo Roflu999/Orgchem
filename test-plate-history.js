@@ -124,6 +124,7 @@ async function domChecks(){
     action(cards()[2],'Compare with starting molecule').click();
     assert(cards()[2].contains(shown[0]));assert.equal(shown[1].smiles,full.plates[0].smiles);
     assert.equal(shown[2].smiles,b.smiles);assert.equal(typeof shown[3],'string');
+    assert.equal(shown[1].record.id,(await parse(full.plates[0].smiles)).id,'keep the starting drawing after removing its card');
     api.setActive(false);assert.equal(cleared,1);const undo=api.checkpoint(),initialChanges=changes;
     (await api.prepare(H.empty()))();assert.deepEqual(capture(),H.empty());
     const calls=[];w.ReactionInput.parse=async raw=>{calls.push(raw);return parse(raw);};
@@ -131,6 +132,9 @@ async function domChecks(){
     assert.equal(calls.length,3,'two products and their deleted substrate parsed once each');
     commit();assert.deepEqual(capture(),saved);assert(el('preview').disabled);
     assert.equal(changes,initialChanges,'restore does not masquerade as a user edit');
+    action(cards()[2],'Compare with starting molecule').click();
+    assert.equal(shown[1].record.id,(await parse(full.plates[0].smiles)).id,'restore the deleted parent drawing');
+    assert.equal(shown[2].record.id,(await parse(b.smiles)).id);
     w.ReactionInput.parse=async raw=>{if(raw==='smiles:'+b.smiles)throw Error('parse failed');return parse(raw);};
     await assert.rejects(api.prepare(full),/parse failed/);assert.deepEqual(capture(),saved);
     let current=true,count=0;w.ReactionInput.parse=async raw=>{current=false;count++;return parse(raw);};
