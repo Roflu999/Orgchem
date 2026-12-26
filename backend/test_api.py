@@ -36,7 +36,7 @@ class APITests(unittest.TestCase):
             self.assertEqual(self.client.get(path).status_code,200)
         for asset in ('university-foundations.js', 'university-reactivity.js', 'university-analysis.js',
                       'university-methods.js', 'university-reference.js', 'resonance.js', 'comparison-mirrors.js', 'model-comparisons.js', 'comparison-locales.js',
-                      'studio.css', 'model-kit.js', 'comparison.css', 'workspace-file.js', 'reaction-sites.js', 'reaction-extension.js',
+                      'studio.css', 'kit-torsion.js', 'model-kit.js', 'comparison.css', 'workspace-file.js', 'reaction-sites.js', 'reaction-extension.js',
                       'reaction-guide.js', 'reaction-learning-ui.js', 'reaction-input.js', 'reaction-plates.js',
                       'plate-chemistry.js', 'plate-viewer.js', 'plate-viewer.css', 'reaction-plates.css',
                       'plate-history.js', 'plate-comparison.js', 'plate-comparison.css'):

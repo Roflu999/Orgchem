@@ -1,4 +1,11 @@
-# v3.11.0: Follow a bond and practise what you read
+# v3.12.0: Rotate a bond and explore Newman projections
+
+- **Model workspace → Model kit → Butane** opens a live Newman view of the middle bond. Compare anti (180°), gauche (±60°) and methyl-on-methyl eclipse (0°). Dragging changes the camera; **Dihedral** turns the rear side of the molecule. **Restore shape** undoes all bond turns.
+- **Rotate a bond · Newman view** also works on locally built models. Pick a single bond outside a ring between saturated carbons, then choose the two reference atoms. Try **Bromoethane** at 180° to see the anti-periplanar geometry commonly needed for E2 elimination.
+- **Print study sheet** includes the open projection when available. **Download SVG** keeps the rotated illustration alone. A new **Tutorial & wiki** task covers both examples; the five-step first visit is unchanged.
+- Runs offline after loading, without RDKit or WebGL. These illustrations may show clashes and do not predict energies, reaction outcomes or verified conformers. No changes to workspace files, reaction plates or undo history.
+
+## v3.11.0: Follow a bond and practise what you read
 
 - **Model workspace → Model kit → Inspect atom** lets you tap an atom or select it by number. Follow a bond to a neighbour, compare single, double and triple bonds and see why the number of neighbours can differ from the bond order sum. Try the oxygen in ethanol and methoxymethane. This works on the 11 study models and locally built structures.
 - **Download SVG** and **Print study sheet** keep the inspection rings and numbered labels. Choose **Whole model** for a clean illustration. Rotation and finish changes keep the selection; changing molecules clears it. The numbers identify atoms in this illustration only, not positions for naming or mapping.

@@ -122,6 +122,35 @@ dialog .dialog-top { padding-block-end:.75rem; border-block-end:1px solid var(--
 .kit-field + .kit-field { margin-top:.6rem; }
 .kit-exports button, #kit-reset { border:1px solid var(--control-line); color:var(--accent-ink); }
 .kit-print-only { display:none; }
+#kit-twist { margin-block:.75rem; background:var(--wash); border-radius:.8rem; padding:0 .9rem; font-size:.86rem; }
+@media screen {
+  .kit-work:has(#kit-twist[open] #kit-rotor:not([hidden])) #kit-model { max-height:32vh; }
+}
+#kit-twist summary { font-weight:650; color:var(--accent-ink); padding:.8rem 0; cursor:pointer; }
+#kit-twist p { line-height:1.5; padding-bottom:.6rem; }
+.kit-angle-layout { display:grid; grid-template-columns:1fr 1.12fr; gap:.6rem; align-items:center; }
+#kit-newman { width:100%; height:auto; aspect-ratio:1; max-width:16rem; justify-self:center; font-family:var(--mono); }
+.kit-angle-controls { display:grid; grid-template-columns:auto minmax(0,1fr); gap:.4rem; align-items:center; font-weight:600; }
+.kit-angle-controls select { width:100%; min-width:0; font:inherit; }
+#kit-degrees { color:var(--accent-ink); font:650 1.15rem var(--mono); text-align:right; }
+#kit-angle, #kit-presets { grid-column:1/-1; width:100%; }
+#kit-angle { accent-color:var(--accent); cursor:pointer; margin:0; min-height:1.6rem; }
+#kit-presets { display:flex; gap:.3rem; flex-wrap:wrap; }
+#kit-presets button { flex:1; padding-inline:.35rem; font:600 .84rem var(--mono); }
+#kit-twist button { border:1px solid var(--control-line); background:var(--surface); color:var(--accent-ink); }
+#kit-twist button:hover { border-color:var(--accent); }
+#kit-restore { margin-bottom:.75rem; }
+#kit-alignment { font-weight:650; margin-top:.6rem; }
+@media screen and (max-width:540px) {
+  .kit-angle-layout { grid-template-columns:1fr; }
+  #kit-newman { max-width:12rem; }
+}
+@media print {
+  #kit-twist:not([open]), #kit-twist:has(#kit-rotor[hidden]), .kit-angle-controls { display:none; }
+  #kit-twist { break-inside:avoid; }
+  .kit-angle-layout { float:left; display:block; margin-right:1rem; width:38mm; }
+  #kit-rotor { display:flow-root; }
+}
 .dialog-top > :is(button,form) { flex:none; max-width:42%; }
 .dialog-top h2 { overflow-wrap:anywhere; }
 /* Keep the atom controls outside the SVG so a turn never hides a target. */

@@ -550,6 +550,31 @@ dialog::backdrop { background:color-mix(in srgb,var(--ink) 40%,transparent); }
           <svg id="kit-model" viewBox="0 0 540 390" role="img" tabindex="0" aria-describedby="kit-hint" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Home"></svg>
           <div id="kit-key"></div>
         </div>
+        <details id="kit-twist">
+          <summary>Rotate a bond · Newman view</summary>
+          <p id="kit-no-axis">No eligible bond. Try Butane under Study model. Both ends of the single bond must be saturated carbons, and the bond cannot be in a ring.</p>
+          <div id="kit-rotor" hidden>
+            <div class="kit-angle-layout">
+              <svg id="kit-newman" viewBox="-120 -120 240 240" role="img"></svg>
+              <div class="kit-angle-controls">
+                <label for="kit-axis">Look down</label><select id="kit-axis" class="compact-select"></select>
+                <label for="kit-front">Front atom</label><select id="kit-front" class="compact-select"></select>
+                <label for="kit-rear">Rear atom</label><select id="kit-rear" class="compact-select"></select>
+                <label for="kit-angle">Dihedral</label><output id="kit-degrees" for="kit-angle"></output>
+                <input id="kit-angle" type="range" min="-180" max="180" step="1" aria-describedby="kit-alignment">
+                <div id="kit-presets" role="group" aria-label="Set dihedral in degrees">
+                  <button type="button" class="plain-button" data-angle="-60">−60°</button>
+                  <button type="button" class="plain-button" data-angle="0">0°</button>
+                  <button type="button" class="plain-button" data-angle="60">+60°</button>
+                  <button type="button" class="plain-button" data-angle="180">180°</button>
+                </div>
+              </div>
+            </div>
+            <p id="kit-alignment" role="status"></p>
+            <p>Front bonds meet at the dot; rear bonds start at the circle. Turning the rear side can bring atoms into contact. No energy calculation.</p>
+            <button type="button" id="kit-restore" class="plain-button">Restore shape</button>
+          </div>
+        </details>
         <div class="kit-tools"><label>Finish <select class="compact-select" id="kit-finish"><option value="satin">Satin</option><option value="enamel">Enamel</option><option value="ink">Ink</option></select></label>
           <label><input type="checkbox" id="kit-labels"> Atom labels</label><button type="button" id="kit-reset" class="plain-button">Reset view</button></div>
         <div class="kit-inspector">
@@ -589,7 +614,7 @@ dialog::backdrop { background:color-mix(in srgb,var(--ink) 40%,transparent); }
     </section>
     <button type="button" class="plain-button" id="help-scope">How this lab works: scope and limits</button>
   </dialog>
-  <footer class="footer"><span>Orgchem Visualizer v3.11.0 · <span data-i18n="shell.footer">An open molecular workspace</span></span><span><span data-i18n="shell.rendering">Rendering with</span> <a href="https://3dmol.csb.pitt.edu/doc/" target="_blank" rel="noopener noreferrer">3Dmol.js</a> · <span data-i18n="shell.privacyFooter">Formula search stays local · RDKit structures use this server</span></span></footer>
+  <footer class="footer"><span>Orgchem Visualizer v3.12.0 · <span data-i18n="shell.footer">An open molecular workspace</span></span><span><span data-i18n="shell.rendering">Rendering with</span> <a href="https://3dmol.csb.pitt.edu/doc/" target="_blank" rel="noopener noreferrer">3Dmol.js</a> · <span data-i18n="shell.privacyFooter">Formula search stays local · RDKit structures use this server</span></span></footer>
   <dialog id="import-dialog" aria-labelledby="import-title"><div class="dialog-top"><h2 id="import-title">Bring a structure in</h2><button class="plain-button" id="close-import" type="button" aria-label="Close import">✕</button></div><p class="dialog-description">Paste SMILES, MOL/SDF V2000, or Orgchem Visualizer JSON, or choose a file. Connectivity and bond orders are preserved; coordinates are regenerated. Toolkit imports support up to 64 records; the legacy neutral importer supports 500. Files must fit the 1 MB input budget. The RDKit server preserves supported stereo, charge, radical and isotope annotations. Unsupported features are explained rather than silently removed.</p><div class="dialog-row"><label for="import-format">Format</label><select id="import-format" class="compact-select"><option value="auto">Auto-detect</option><option value="smiles">SMILES / .smi</option><option value="mol">MOL V2000</option><option value="sdf">SDF V2000</option><option value="json">Orgchem Visualizer JSON</option><option value="formula">Molecular formula</option><option value="name" data-i18n="shell.name">Compound name</option></select><input type="file" id="file-input" accept=".mol,.sdf,.json,.smi,.smiles,.txt" aria-label="Choose a molecular structure file"></div><label for="import-text" hidden>Structure text</label><textarea id="import-text" class="structure-text" spellcheck="false" placeholder="CCC#C&#10;or paste a MOL/SDF/JSON record here"></textarea><p id="import-progress" class="dialog-description" role="status" hidden></p><p id="import-error" class="dialog-error" role="alert" hidden></p><div class="dialog-actions"><span class="input-note">Files can also be dropped onto the molecule viewer.</span><button class="action-button" id="apply-import" type="button">Open structure(s)</button></div></dialog>
   <dialog id="export-dialog" aria-labelledby="export-title"><div class="dialog-top"><h2 id="export-title">Your structure data</h2><button class="plain-button" id="close-export" type="button" aria-label="Close export">✕</button></div><p class="dialog-description" id="export-description"></p><label for="export-text" hidden>Exported structure text</label><textarea id="export-text" class="structure-text" readonly spellcheck="false"></textarea><div class="dialog-actions"><span class="input-note" id="export-feedback" role="status">Select this text to copy it manually if clipboard access is unavailable.</span><button class="action-button" id="copy-export" type="button">Copy text</button></div></dialog>
 </div>
@@ -1169,6 +1194,7 @@ dialog::backdrop { background:color-mix(in srgb,var(--ink) 40%,transparent); }
 <script src="model-stage.js"></script>
 <script src="workspace-file.js"></script>
 <script src="model-desk.js"></script>
+<script src="kit-torsion.js"></script>
 <script src="model-kit.js"></script>
 <script src="reaction-rules.js"></script>
 <script src="reaction-diagram.js"></script>

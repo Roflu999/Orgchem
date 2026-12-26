@@ -175,7 +175,7 @@ async function checkDOM() {
         } else {
           click('kit-open');assert(kit.open);
           if(id==='model-kit') {
-            const examples=[...el('kit-example').options].filter(o=>o.value!=='custom');assert.equal(examples.length,11);
+            const examples=[...el('kit-example').options].filter(o=>o.value!=='custom');assert.equal(examples.length,12);
             for(const example of examples) {
               change('kit-example',example.value);const record=w.ModelInput.preview(example.value);
               assert.equal(el('kit-name').textContent,example.textContent);
@@ -211,7 +211,7 @@ async function checkDOM() {
       }
     }
     assert.equal(prints,2);assert.equal(downloads,2);
-    console.log('PASS v3.10.0 wiki and tutorial: 11 study models, custom input, SVG, print, texture and unchanged desk and rack');
+    console.log('PASS Model kit wiki and tutorial: 12 study models, custom input, SVG, print, texture and unchanged desk and rack');
     const session=el('uni-session');
     session.showModal=()=>{session.open=true;};
     session.close=()=>{session.open=false;session.dispatchEvent(new w.Event('close'));};
@@ -240,6 +240,28 @@ async function checkDOM() {
       assert(!el('help-body').querySelector('a'));assert.match(el('help-count').textContent,/No matching/);
       search('v3.11.0');assert.equal(el('help-since').textContent,'v3.11.0');
       click('help-clear');assert.equal(el('help-topic').options.length,topics.length);
+      openTask('kit-torsion','Newman','v3.12.0');
+      assert.match(el(surface==='wiki'?'help-body':'help-instruction').textContent,/anti-periplanar/);
+      dialog.close();click('kit-open');change('kit-example','CCCC');
+      assert(el('kit-twist').open && !el('kit-rotor').hidden);
+      assert.equal(el('kit-axis').options.length,3);
+      assert.match(el('kit-alignment').textContent,/180° \(anti\) · Staggered/);
+      const original=model.innerHTML, projection=el('kit-newman');
+      assert.equal(projection.querySelectorAll('text').length,6);
+      const preset=n=>el('kit-presets').querySelector(`[data-angle="${n}"]`).click();
+      preset(60);assert.match(el('kit-alignment').textContent,/60° \(gauche\) · Staggered/);
+      assert.notEqual(model.innerHTML,original);
+      const gauche=projection.innerHTML;key('ArrowLeft');click('kit-reset');assert.equal(projection.innerHTML,gauche);
+      preset(0);assert.match(el('kit-alignment').textContent,/Eclipsed/);
+      change('kit-angle','-42','input');assert.equal(el('kit-degrees').textContent,'-42°');
+      const turned=model.innerHTML;
+      change('kit-front',el('kit-front').options[1].value);change('kit-axis','1');assert.equal(model.innerHTML,turned);
+      change('kit-axis','0');assert.equal(el('kit-angle').value,'-42');click('kit-restore');assert.equal(model.innerHTML,original);
+      change('kit-example','CCBr');preset(180);assert.match(el('kit-alignment').textContent,/anti-periplanar.*E2/);
+      change('kit-example','C=C');assert(el('kit-rotor').hidden && !el('kit-no-axis').hidden);
+      el('kit-input').value='pentane';el('kit-form').querySelector('button').click();
+      assert.equal(el('kit-axis').options.length,4);preset(-60);assert.doesNotMatch(projection.innerHTML,/NaN|Infinity/);
+      click('kit-close');assert.deepEqual(chemState(),prior);click('about-button');
       openTask('inspect-kit','inspect atom');dialog.close();click('kit-open');
       change('kit-example','CCO');change('kit-atom','2');
       assert.match(el('kit-detail').textContent,/Oxygen · 2 bonded atoms · Bond order sum: 2/);
@@ -271,6 +293,7 @@ async function checkDOM() {
       assert.equal(el('uni-draft').value,'');assert.deepEqual(chemState(),prior);assert.equal(JSON.stringify(w.localStorage),stored);
       click('about-button');click('help-start');assert.equal(el('help-query').value,'');
     }
+    console.log('PASS v3.12.0 bond rotation, Newman projection and E2 alignment via wiki and walkthrough');
     console.log('PASS v3.11.0 guide search, atom inspection and filtered practice via both help surfaces without saving progress');
     click('help-index');click('help-scope'); assert(!dialog.open && el('coverage').open);
     console.log('PASS first visit, resume, replay, wiki, topic walkthroughs, native example downloads, workspace preservation and scope');

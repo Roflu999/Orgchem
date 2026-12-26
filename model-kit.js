@@ -10,6 +10,8 @@
       'Why can a flat view make two bonds look perpendicular?', 'You see a projection of a tetrahedron. All four C–H bonds are equivalent, with angles near 109.5° in methane. The angle on the screen depends on your viewpoint.'],
     ['CC', 'Ethane', 'Look down the carbon–carbon bond. Each carbon has three hydrogen neighbours and one carbon neighbour.',
       'Does dragging change the conformation?', 'No. You rotate the whole model. Changing the conformation would require turning one methyl group relative to the other around the C–C bond.'],
+    ['CCCC', 'Butane', 'Look down the middle bond. The two outer carbons mark the methyl groups. Try 180°, +60° and 0° in the Newman view.',
+      'Why are two staggered shapes not equally favourable?', 'In anti butane (180°), the methyl groups are farther apart than in a gauche shape (±60°). Bringing them closer costs steric energy. At 0° the methyl groups eclipse each other. This model shows geometry, not an energy calculation.'],
     ['C=C', 'Ethene', 'Turn the double bond edge-on. The six atoms lie in a plane. Two parallel rods represent one double bond.',
       'Why is rotation around C=C restricted?', 'The π bond relies on sideways overlap of parallel p orbitals. Twisting one end by 90° would lose this overlap. The rods show bond order, not orbital positions.'],
     ['C#C', 'Ethyne', 'Trace the straight H–C≡C–H axis. Each carbon has only two bonded neighbours.',
@@ -190,11 +192,83 @@
     pitch=opening[0]*rad; yaw=opening[1]*rad;
     render();
   }
+  const twist = el('twist'), axisPicker = el('axis'), front = el('front'), rear = el('rear');
+  const slider = el('angle'), newman = el('newman');
+  let axes, axis, initialAtoms;
+
+  function drawNewman({angles,alignment,degrees}) {
+    const first = Number(front.value), last = Number(rear.value);
+    const sequence = [first,axis.a,axis.b,last].map(atomName).join('–');
+    const angle = Math.round(degrees);
+    const magnitude = Math.abs(angle);
+    const pair = magnitude===180 ? 'anti' : magnitude===60 ? 'gauche' : magnitude===0 ? 'syn' : '';
+    const reading = `${sequence} · ${angle}°${pair ? ' ('+pair+')' : ''} · ${alignment}`;
+    const elements = [geometry.atoms[first].e,geometry.atoms[last].e];
+    const e2 = elements.includes('H') && elements.some(e=>['Cl','Br','I'].includes(e));
+    const note = !e2 ? '' : magnitude===180 ? ' These C–H and C–halogen bonds are anti-periplanar, the usual alignment for E2 elimination. This does not predict a reaction.' : ' Try 180° to line up these bonds for E2 elimination.';
+    el('alignment').textContent = reading + '.' + note;
+    el('degrees').textContent = angle+'°';
+    slider.value = angle;
+    newman.setAttribute('aria-label',`Newman projection: ${reading}. Front: ${axis.front.map(atomName).join(', ')}. Rear: ${axis.rear.map(atomName).join(', ')}.`);
+    const strokes = node('g',{'stroke-width':3,'stroke-linecap':'round'});
+    const labels = node('g',{'text-anchor':'middle','font-size':15,'font-weight':650});
+    // Two label radii keep both atom numbers legible even at exact eclipse.
+    for (const [group,near] of [[axis.rear,false],[axis.front,true]]) {
+      for (const i of group) {
+        const theta = angles.get(i)*rad, x = Math.sin(theta), y = -Math.cos(theta);
+        const start = near ? 0 : 30, end = near ? 54 : 96;
+        const color = i===first || i===last ? 'var(--accent-ink)' : 'currentColor';
+        strokes.append(node('line',{x1:x*start,y1:y*start,x2:x*end,y2:y*end,stroke:color,'stroke-width':near?4:2}));
+        labels.append(node('text',{x:x*end,y:y*end+5,fill:color,stroke:'var(--wash)','stroke-width':6,'paint-order':'stroke'},atomName(i)));
+      }
+    }
+    newman.replaceChildren(node('circle',{r:30,fill:'none',stroke:'currentColor','stroke-width':2}),strokes,
+      node('circle',{r:5,fill:'currentColor'}),labels);
+  }
+  function readTorsion() {
+    const view = KitTorsion.view(geometry.atoms,axis,Number(front.value),Number(rear.value));
+    if (Math.round(view.degrees)===-180) view.degrees=180;
+    drawNewman(view);
+  }
+  function chooseAxis() {
+    axis = axes[Number(axisPicker.value)];
+    for (const [select,group] of [[front,axis.front],[rear,axis.rear]]) {
+      select.replaceChildren(...group.map(i=>new Option(atomName(i),String(i))));
+    }
+    readTorsion();
+  }
+  function setAngle(target) {
+    if (!axis) return;
+    const first = Number(front.value), last = Number(rear.value);
+    geometry.atoms = KitTorsion.turn(geometry.atoms,axis,first,last,target);
+    const view = KitTorsion.view(geometry.atoms,axis,first,last);
+    // Keep the thumb at the requested end of the range at the ±180° seam.
+    drawNewman({...view,degrees:target});
+    render();
+  }
+  axisPicker.addEventListener('change',chooseAxis);
+  for (const select of [front,rear]) select.addEventListener('change',readTorsion);
+  slider.addEventListener('input',()=>setAngle(Number(slider.value)));
+  for (const button of el('presets').children) button.addEventListener('click',()=>setAngle(Number(button.dataset.angle)));
+  el('restore').addEventListener('click',()=>{geometry.atoms=initialAtoms;readTorsion();render();});
+
   function show(record, lesson) {
     drag=null;
     geometry = shape(record);
+    axes = KitTorsion.axes(geometry);
+    axis = axes[0];
+    if (record.notation==='C(C)CC') {
+      // Anti backbone, with both terminal methyl groups staggered too.
+      for (const bond of axes) geometry.atoms = KitTorsion.turn(geometry.atoms,bond,bond.front[0],bond.rear[0],180);
+      twist.open=true;
+    }
+    initialAtoms = geometry.atoms;
+    el('rotor').hidden = !axis;
+    el('no-axis').hidden = !!axis;
+    axisPicker.replaceChildren(...axes.map(({a,b},i)=>new Option(`${atomName(a)} → ${atomName(b)}`,String(i))));
+    if (axis) chooseAxis();
     // Keep all atom labels and the short bonds to rear hydrogens visible at reset.
-    const poses = {'C(C)O':[15,-30], CC:[25,-40], 'C(C)N':[5,-15], 'C(C)(O)=O':[-10,30]};
+    const poses = {'C(C)O':[15,-30], CC:[25,-40], 'C(C)CC':[-58,-16], 'C(C)N':[5,-15], 'C(C)(O)=O':[-10,30]};
     opening = poses[record.notation] || MoleculeGeometry.openingPose(geometry);
     const counts = new Map();
     for (const a of geometry.atoms) counts.set(a.e,(counts.get(a.e)||0)+1);

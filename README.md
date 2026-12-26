@@ -89,6 +89,12 @@ Methods, energy units, relative energies, convergence, seed and warnings remain 
 
 **Together** lays out selected structures in a shared 3D scene. Scene placement does not add bonds or model molecular interactions. Starting conformers can be generated for a comparison that lacks 3D coordinates. Use the ensemble controls for broader conformational sampling.
 
+## Rotate a bond in a Newman view (v3.12.0)
+
+Open **Model workspace → Model kit → Butane**. Under **Rotate a bond · Newman view**, compare 180° (anti), ±60° (gauche) and 0° (methyl groups eclipsed). Dragging the model changes only your viewpoint. **Dihedral** turns the entire rear side. Use **Look down** to switch bonds and **Front atom** and **Rear atom** to change references without losing earlier turns. Try **Bromoethane** at 180° for the usual anti-periplanar E2 alignment. **Restore shape** undoes all bond turns.
+
+This works offline after loading, including for locally built models with single bonds outside rings between saturated carbons. The drawing can show clashes; it does not calculate energies, predict products or create checked conformers. **Print study sheet** includes the open projection. **Download SVG** keeps only the model illustration. Kit turns never enter the workspace file.
+
 ## Follow a bond and practise a topic (v3.11.0)
 
 - **Model workspace → Model kit → Inspect atom:** tap the oxygen in **Ethanol**, or select it by number. A solid ring identifies the atom; dashed rings identify its neighbours. Follow the single bond to the hydrogen, then compare **Methoxymethane**. The oxygen there bonds to two carbons instead. Try **Ethyne** to compare neighbour count with bond order sum. The numbers are local to that drawing, not chemical locants. **Download SVG** and **Print study sheet** include the inspection marks. Select **Whole model** first to omit them.
@@ -99,7 +105,7 @@ These tools work without a chemistry service or WebGL once loaded. Using them do
 
 ## Model kit and study sheets (v3.10.0)
 
-Choose **Model workspace → Model kit**. Start with **Ethanol**, switch **Finish** to **Enamel** and turn on **Atom labels**. Drag or focus the drawing and use the arrow keys; **Home** or **Reset view** returns to the opening angle. Find the O–H bond, then look for it in **Methoxymethane**. Each of the 11 examples has a question and **Show reasoning**.
+Choose **Model workspace → Model kit**. Start with **Ethanol**, switch **Finish** to **Enamel** and turn on **Atom labels**. Drag or focus the drawing and use the arrow keys; **Home** or **Reset view** returns to the opening angle. Find the O–H bond, then look for it in **Methoxymethane**. Each of the 12 examples (including Butane since v3.12.0) has a question and **Show reasoning**.
 
 **Copy from workspace** copies a row’s text, not its coordinates. Or enter a small English name or SMILES such as `CC(C)O` and choose **Build model**. The kit uses the local neutral parser (100 characters, up to 12 non-hydrogen atoms; no stereo, charge or isotope notation). It works without WebGL or RDKit once loaded. The shapes illustrate connectivity, not verified conformers. Kit changes do not touch workspace history or `.orgchem.json` files.
 
@@ -309,7 +315,7 @@ The JavaScript suites cover legacy chemistry/editor/mesh behavior plus mapped bu
 - `backend/app.py`, `models.py`, `jobs.py`, `exports.py`, `names.py`: HTTP contract, bounded jobs, batch output and opt-in naming.
 - `chemistry-client.js`, `molecule-record.js`: same-origin transport, stable identities and conformer selection.
 - `stereo-ui.js`, `stereo.css`, `workbench.css`: learner workflow and responsive linked-workbench layout.
-- `model-kit.js`, `studio.css`: local study models, SVG illustration export, print layout and canvas surfaces.
+- `model-kit.js`, `kit-torsion.js`, `studio.css`: local study models, bond rotations, Newman projections, SVG illustration export, print layout and canvas surfaces.
 - `bond-atlas.html`: shared views/state, 3Dmol scene and legacy explorer.
 - `sketcher-model.js`, `sketcher-ui.js`: immutable legacy/toolkit drafts and builder integration.
 - `projections.js`, `textbook-ui.js`, `orbitals.js`: textbook views, linked service projections and qualitative electron illustrations.

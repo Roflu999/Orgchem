@@ -51,11 +51,21 @@
     },
     {
       id: 'model-kit', title: 'Rotate a study model and change its finish', since: 'v3.10.0',
-      tour: 'Open Model workspace › Model kit. Choose Ethanol under Study model, set Finish to Enamel and check Atom labels. Drag to find the hydrogen attached to oxygen. In v3.11.0 tap oxygen to highlight its neighbours. Open Show reasoning, then compare Methoxymethane. Does its oxygen have that bond?',
+      tour: 'Open Model workspace › Model kit. Choose Ethanol under Study model, set Finish to Enamel and check Atom labels. Drag to find the hydrogen attached to oxygen. In v3.11.0 tap oxygen to highlight its neighbours. Open Show reasoning, then compare Methoxymethane. Does its oxygen have that bond? In v3.12.0 try Butane to turn a bond instead of the whole model.',
       body: [
-        'Choose one of eleven Study model examples. The key counts the atoms of each element. Rods show connections: two or three rods between the same atoms mean a double or triple bond. Turn the model to see past a nearer atom. Drag, or focus the model and press the arrow keys. Home and Reset view restore its starting angle.',
+        'Choose a Study model. Butane brings the list to twelve in v3.12.0. The key counts the atoms of each element. Rods show connections: two or three rods between the same atoms mean a double or triple bond. Turn the model to see past a nearer atom. Drag, or focus the model and press the arrow keys. Home and Reset view restore its starting angle.',
         'Finish changes the illustration: Satin has soft shading, Enamel adds highlights and Ink uses flat colours with outlines. Check Atom labels to identify elements without relying on colour. In v3.11.0, choose Inspect atom or tap a ball to see its bonded neighbours. Return to Whole model to remove the rings and numbers. These controls do not change the chemistry. Open Show reasoning to check a prediction; picking another model hides the answer again.',
         'The English study models work locally once loaded, without WebGL or the chemistry service. They illustrate connectivity, not verified conformers, measured lengths or assigned stereochemistry. The orientation, labels and finish are not saved in a workspace file.'
+      ]
+    },
+    {
+      id: 'kit-torsion', title: 'Rotate a bond in a Newman view', since: 'v3.12.0',
+      tour: 'Open Model workspace › Model kit and choose Butane under Study model. In Rotate a bond · Newman view, compare 180° (anti), +60° (gauche) and 0° (eclipsed). Drag the model: does the Dihedral change? Choose Restore shape. Switch to Bromoethane and try 180° to see the anti-periplanar alignment for E2.',
+      body: [
+        'Choose Butane in Model kit. Look down points from the front carbon (dot) to the rear carbon (circle). The short spokes end at the three front neighbours and the longer ones at the rear neighbours. Numbers match Inspect atom, not naming positions. Front atom and Rear atom choose which two neighbours define the four-atom dihedral. The first points up; positive angles run clockwise.',
+        'Move Dihedral to turn the entire rear side without turning the front. In the opening butane view the two methyl groups point apart at 180° (anti) and are closer at ±60° (gauche). Both shapes are staggered. At 0° the methyl groups eclipse each other. The overall label uses a 10° tolerance around ideal alignments; angles display to the nearest degree. In Bromoethane, choose Br and a hydrogen on the other carbon. At 180° these bonds are anti-periplanar, the usual geometry for E2 elimination, not a prediction that it occurs.',
+        'Look down lists single bonds outside rings between two saturated carbons, including methyl ends. Try a custom model such as pentane. Changing the axis or reference atoms keeps previous turns. Dragging, Home and Reset view only change the camera. Restore shape undoes all bond turns. Changing models starts a new shape.',
+        'This local illustration can overlap atoms. It needs no RDKit or WebGL once loaded and does not calculate energies or assign stereochemistry. Use Stereo & conformers with the service for checked conformers. Download SVG keeps the model pose, not the projection. Print study sheet includes the open Newman view when available. Nothing is added to the workspace, its undo history or .orgchem.json files.'
       ]
     },
     {
@@ -69,10 +79,10 @@
     },
     {
       id: 'study-sheet', title: 'Make a study sheet from your molecule', since: 'v3.10.0',
-      tour: 'In Model workspace › Model kit, use Copy from workspace or type CC(C)O under Try a name or SMILES. Choose Build model. Leave Show reasoning closed and choose Print study sheet for a question without its answer. Download SVG saves just the illustration. In v3.11.0 choose Whole model under Inspect atom first if you want no inspection marks.',
+      tour: 'In Model workspace › Model kit, use Copy from workspace or type CC(C)O under Try a name or SMILES. Choose Build model. Leave Show reasoning closed and choose Print study sheet for a question without its answer. Download SVG saves just the illustration. In v3.11.0 choose Whole model under Inspect atom first if you want no inspection marks. In v3.12.0 try printing Butane with Rotate a bond · Newman view open.',
       body: [
         'Copy from workspace fills the input from a non-empty row; it does not open or edit the row. Choose Build model to preview it. You can instead type an English name or neutral SMILES supported by the local parser. Try propan-2-ol or CC(C)O. Use at most 100 characters and 12 non-hydrogen atoms. Stereo, isotope and charge notation need other tools. Unsupported input leaves the last model on screen.',
-        'Print study sheet opens browser printing for the current model, element key, notes and question. Open Show reasoning first for an answer sheet. The desk and rack are not printed. Download SVG creates orgchem-model.svg with the current view, finish and optional atom labels on a transparent background. In v3.11.0 the image and printed sheet also include any active inspection rings and numbered labels. The SVG is an image, not an editable workspace or a coordinate file.',
+        'Print study sheet opens browser printing for the current model, element key, notes and question. Open Show reasoning first for an answer sheet. The desk and rack are not printed. Download SVG creates orgchem-model.svg with the current view, finish and optional atom labels on a transparent background. In v3.11.0 the image and printed sheet also include any active inspection rings and numbered labels. In v3.12.0 both keep any bond turns. An open, available Newman view appears on the printed sheet only. The SVG is an image, not an editable workspace or a coordinate file.',
         'Building a study model is local and illustrative, even when the original row has a verified 3D shape. It uses the input text, not those coordinates. No RDKit, WebGL or internet is needed once loaded. Kit input does not change the model list, reaction plates or undo history and is not part of a saved workspace.'
       ]
     },
